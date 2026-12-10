@@ -47,4 +47,15 @@ describe('7.42 reference data', () => {
 			'special_bonus_unique_antimage_counterspell_reflect_duration'
 		);
 	});
+
+	test('Bex & Bogg reference data is available', () => {
+		const bex = heroData.find((hero) => hero.id === 150);
+
+		assert.equal(bex?.localized_name, 'Bex & Bogg');
+		assert.match(bex?.img ?? '', /\/bex\.png/);
+		assert.equal(heroMap.get(150)?.name, 'Bex & Bogg');
+		assert.equal(heroAbilities.npc_dota_hero_bex.abilities.includes('bex_madness'), true);
+		assert.equal(abilityNames[1964], 'Shriek of Shuggoth');
+		assert.equal(abilityNames[1971], 'Mouth of Madness');
+	});
 });

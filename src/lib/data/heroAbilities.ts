@@ -3685,8 +3685,8 @@ export const heroAbilities = {
 				icon: 'mana',
 				color: 'Blue',
 				gradient_id: 1,
-				title: 'Chronoptic Nourishment',
-				description: "Leshrac's attacks restore mana.",
+				title: '',
+				description: '',
 				abilities: ['leshrac_chronoptic_nourishment']
 			},
 			{
@@ -3696,8 +3696,8 @@ export const heroAbilities = {
 				icon: 'nuke',
 				color: 'Purple',
 				gradient_id: 0,
-				title: 'Misanthropy',
-				description: 'Diabolic Edict explosion rate increased but it no longer damages buildings.'
+				title: '',
+				description: ''
 			}
 		]
 	},
@@ -3844,7 +3844,7 @@ export const heroAbilities = {
 				gradient_id: 3,
 				title: 'Rage',
 				description:
-					'Lifestealer can cast Rage, becoming Debuff Immune and increasing magic resistance.',
+					'Launch into a maddened rage, becoming Debuff Immune, increasing magic resistance and gaining movement speed.\n\nDISPEL TYPE: Basic Dispel',
 				abilities: ['life_stealer_rage']
 			},
 			{
@@ -3856,7 +3856,7 @@ export const heroAbilities = {
 				gradient_id: 0,
 				title: 'Unfettered',
 				description:
-					'Lifestealer can cast Unfettered to dispel himself and become more resilient. Can cast while stunned.',
+					'Descend into a violent fury, gaining increased status and magic resistance. Applies a dispel and can be cast while disabled.\n\nDISPEL TYPE: Strong Dispel',
 				abilities: ['life_stealer_unfettered']
 			},
 			{
@@ -3866,9 +3866,8 @@ export const heroAbilities = {
 				icon: 'full_heart',
 				color: 'Gray',
 				gradient_id: 0,
-				title: 'Fleshfeast',
-				description:
-					"Feast's max HP per hero kill is increased. Open Wounds' cooldown is refreshed if a unit dies while afflicted by Open Wounds."
+				title: '',
+				description: ''
 			},
 			{
 				id: 4,
@@ -3877,9 +3876,8 @@ export const heroAbilities = {
 				icon: 'area_of_effect',
 				color: 'Red',
 				gradient_id: 0,
-				title: 'Gorestorm',
-				description:
-					"Consuming a creep with Infest drenches enemies in blood which deals damage over time based on the host's remaining health. Infest can be used on Ancient creeps."
+				title: '',
+				description: ''
 			}
 		]
 	},
@@ -6973,7 +6971,7 @@ export const heroAbilities = {
 		],
 		talents: [
 			{
-				name: 'special_bonus_hp_regen_4',
+				name: 'special_bonus_hp_regen_4_5',
 				level: 1
 			},
 			{
@@ -9460,5 +9458,51 @@ export const heroAbilities = {
 					"This facet doesn't do anything. Largo just arrived from the island of Velu'Mar..."
 			}
 		]
+	},
+	npc_dota_hero_bex: {
+		abilities: [
+			'bex_cosmic_horrors',
+			'bex_eldritch_grasp',
+			'bex_shriek',
+			'bex_tendril',
+			'bex_howling_mass',
+			'bex_engorge',
+			'bex_madness'
+		],
+		talents: [
+			{
+				name: 'special_bonus_unique_bex_cosmic_horrors_cooldown',
+				level: 1
+			},
+			{
+				name: 'special_bonus_unique_bex_eldritch_grasp_radius',
+				level: 1
+			},
+			{
+				name: 'special_bonus_unique_bex_cosmic_horrors_health',
+				level: 2
+			},
+			{
+				name: 'special_bonus_unique_bex_howling_mass_cooldown',
+				level: 2
+			},
+			{
+				name: 'special_bonus_unique_bex_madness_magic_resist_debuff_per_stack',
+				level: 3
+			},
+			{
+				name: 'special_bonus_unique_bex_engorge_shield_per_hero',
+				level: 3
+			},
+			{
+				name: 'special_bonus_unique_bex_horror_haste',
+				level: 4
+			},
+			{
+				name: 'special_bonus_unique_bex_madness_debuff_duration',
+				level: 4
+			}
+		],
+		facets: []
 	}
 };

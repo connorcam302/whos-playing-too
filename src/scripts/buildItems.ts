@@ -9,10 +9,13 @@ const writeReference = async (path: string, content: string) => {
 	await writeFile(path, await format(content, { ...(await resolveConfig(path)), filepath: path }));
 };
 
-if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
+const shouldSyncDatabase = !Bun.argv.includes('--skip-db');
+const databaseUrl = process.env.DATABASE_URL;
 
-const client = postgres(process.env.DATABASE_URL, { prepare: false });
-const db = drizzle(client, { schema });
+if (shouldSyncDatabase && !databaseUrl) throw new Error('DATABASE_URL is not set');
+
+const client = databaseUrl ? postgres(databaseUrl, { prepare: false }) : null;
+const db = client ? drizzle(client, { schema }) : null;
 
 const ITEMS_URL =
 	'https://raw.githubusercontent.com/odota/dotaconstants/refs/heads/master/build/items.json';
@@ -87,6 +90,8 @@ export { itemMap };
 };
 
 const addItemsToDatabase = async (entries: { id: number; name: string; img: string }[]) => {
+	if (!db) throw new Error('DATABASE_URL is not set');
+
 	await db
 		.insert(schema.items)
 		.values(entries)
@@ -108,23 +113,27 @@ const main = async () => {
 	await writeReference(ITEM_MAP_PATH, itemMapContent);
 	console.log('Built itemMap.ts');
 
-	console.log('\nAdding items to database...');
-	const itemsForDb = Object.entries(dotaItems)
-		.filter(([_, value]) => value.id)
-		.map(([key, value]) => {
-			const imgPath = value.img?.startsWith('/apps/dota2/images/dota_react/items/')
-				? value.img.split('?')[0]
-				: `/apps/dota2/images/dota_react/items/${value.img || key}.png`;
+	if (shouldSyncDatabase) {
+		console.log('\nAdding items to database...');
+		const itemsForDb = Object.entries(dotaItems)
+			.filter(([_, value]) => value.id)
+			.map(([key, value]) => {
+				const imgPath = value.img?.startsWith('/apps/dota2/images/dota_react/items/')
+					? value.img.split('?')[0]
+					: `/apps/dota2/images/dota_react/items/${value.img || key}.png`;
 
-			return {
-				id: value.id,
-				name: value.dname || key,
-				img: `https://cdn.cloudflare.steamstatic.com${imgPath}`
-			};
-		})
-		.sort((a, b) => a.id - b.id);
+				return {
+					id: value.id,
+					name: value.dname || key,
+					img: `https://cdn.cloudflare.steamstatic.com${imgPath}`
+				};
+			})
+			.sort((a, b) => a.id - b.id);
 
-	await addItemsToDatabase(itemsForDb);
+		await addItemsToDatabase(itemsForDb);
+	} else {
+		console.log('\nSkipping database sync');
+	}
 
 	console.log('\nDone!');
 };
@@ -135,5 +144,5 @@ main()
 		process.exitCode = 1;
 	})
 	.finally(async () => {
-		await client.end();
+		await client?.end();
 	});

@@ -302,6 +302,16 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/blood_grenade.png'
 	},
 	{
+		id: 1941,
+		name: 'recipe_bloodslinger',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
+	},
+	{
+		id: 1942,
+		name: 'Bloodslinger',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/bloodslinger.png'
+	},
+	{
 		id: 1154,
 		name: 'Block of Cheese',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/royale_with_cheese.png'
@@ -477,6 +487,16 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/angels_demise.png'
 	},
 	{
+		id: 1954,
+		name: 'Caduceus Recipe',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
+	},
+	{
+		id: 1955,
+		name: 'Caduceus',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/caduceus.png'
+	},
+	{
 		id: 64,
 		name: 'Hand of Midas Recipe',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
@@ -560,6 +580,11 @@ const items = [
 		id: 81,
 		name: "Vladmir's Offering",
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/vladmir.png'
+	},
+	{
+		id: 1944,
+		name: "Ristul's Devotion",
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ristuls_devotion.png'
 	},
 	{
 		id: 907,
@@ -897,6 +922,16 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/meteor_hammer.png'
 	},
 	{
+		id: 1945,
+		name: 'Starforge Recipe',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
+	},
+	{
+		id: 1946,
+		name: 'Starforge',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/starforge.png'
+	},
+	{
 		id: 225,
 		name: 'Nullifier',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/nullifier.png'
@@ -1192,6 +1227,11 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/helm_of_the_overlord.png'
 	},
 	{
+		id: 165,
+		name: 'Maelstrom Recipe',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
+	},
+	{
 		id: 166,
 		name: 'Maelstrom',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/maelstrom.png'
@@ -1382,16 +1422,6 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/veil_of_discord.png'
 	},
 	{
-		id: 910,
-		name: "Revenant's Brooch Recipe",
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
-	},
-	{
-		id: 911,
-		name: "Revenant's Brooch",
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/revenants_brooch.png'
-	},
-	{
 		id: 1805,
 		name: 'Parasma Recipe',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
@@ -1450,6 +1480,16 @@ const items = [
 		id: 210,
 		name: "Heaven's Halberd",
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/heavens_halberd.png'
+	},
+	{
+		id: 1947,
+		name: 'Skypiercer Recipe',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
+	},
+	{
+		id: 1948,
+		name: 'Skypiercer',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/skypiercer.png'
 	},
 	{
 		id: 212,
@@ -1555,6 +1595,11 @@ const items = [
 		id: 291,
 		name: 'Force Boots',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/force_boots.png'
+	},
+	{
+		id: 292,
+		name: 'Stygian Desolator',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/stygian_desolator.png'
 	},
 	{
 		id: 293,
@@ -1972,11 +2017,6 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ogre_seal_totem.png'
 	},
 	{
-		id: 1101,
-		name: 'Harpoon Recipe',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
-	},
-	{
 		id: 939,
 		name: 'Harpoon',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/harpoon.png'
@@ -2052,6 +2092,11 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/vindicators_axe.png'
 	},
 	{
+		id: 911,
+		name: "Revenant's Brooch",
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/revenants_brooch.png'
+	},
+	{
 		id: 2097,
 		name: 'Duelist Gloves',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/duelist_gloves.png'
@@ -2120,6 +2165,21 @@ const items = [
 		id: 1804,
 		name: "Roshan's Banner",
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/roshans_banner.png'
+	},
+	{
+		id: 1949,
+		name: 'Stone of Recall',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/stone_of_recall.png'
+	},
+	{
+		id: 1950,
+		name: 'Horn of Battle',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/horn_of_battle.png'
+	},
+	{
+		id: 1951,
+		name: 'Greater Horn of Battle',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/horn_of_battle_greater.png'
 	},
 	{
 		id: 1440,
@@ -2437,6 +2497,26 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/harmonizer.png'
 	},
 	{
+		id: 1911,
+		name: 'Helm of the Hivemind',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/helm_of_the_hivemind.png'
+	},
+	{
+		id: 1884,
+		name: 'Claszian Timepiece',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/claszian_timepiece.png'
+	},
+	{
+		id: 1916,
+		name: 'Brick',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/brick.png'
+	},
+	{
+		id: 1917,
+		name: 'Balmhook',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/balmhook.png'
+	},
+	{
 		id: 1864,
 		name: "Conjurer's Catalyst",
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/conjurers_catalyst.png'
@@ -2497,6 +2577,36 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/tidehunter_fish.png'
 	},
 	{
+		id: 1880,
+		name: 'Red Ledger',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/red_ledger.png'
+	},
+	{
+		id: 1881,
+		name: "Berserker's Hood",
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/berserkers_hood.png'
+	},
+	{
+		id: 1882,
+		name: 'Vile Phial',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/vile_phial.png'
+	},
+	{
+		id: 1883,
+		name: 'Nothl Sigil',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/nothl_sigil.png'
+	},
+	{
+		id: 1952,
+		name: 'recipe_berserkers_sabatons',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
+	},
+	{
+		id: 1953,
+		name: 'Sabatons of Mordiggian',
+		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/berserkers_sabatons.png'
+	},
+	{
 		id: 196,
 		name: 'Diffusal Blade',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/diffusal_blade_2.png'
@@ -2515,16 +2625,6 @@ const items = [
 		id: 4208,
 		name: 'recipe_greater_famango',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
-	},
-	{
-		id: 1941,
-		name: 'recipe_bloodslinger',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
-	},
-	{
-		id: 1942,
-		name: 'Bloodslinger',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/bloodslinger.png'
 	},
 	{
 		id: 217,
@@ -2552,16 +2652,6 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
 	},
 	{
-		id: 1954,
-		name: 'Caduceus Recipe',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
-	},
-	{
-		id: 1955,
-		name: 'Caduceus',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/caduceus.png'
-	},
-	{
 		id: 66,
 		name: 'recipe_oblivion_staff',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
@@ -2585,11 +2675,6 @@ const items = [
 		id: 1943,
 		name: "Ristul's Devotion Recipe",
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
-	},
-	{
-		id: 1944,
-		name: "Ristul's Devotion",
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ristuls_devotion.png'
 	},
 	{
 		id: 251,
@@ -2635,16 +2720,6 @@ const items = [
 		id: 120,
 		name: 'Bloodstone Recipe',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
-	},
-	{
-		id: 1945,
-		name: 'Starforge Recipe',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
-	},
-	{
-		id: 1946,
-		name: 'Starforge',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/starforge.png'
 	},
 	{
 		id: 224,
@@ -2712,11 +2787,6 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
 	},
 	{
-		id: 165,
-		name: 'Maelstrom Recipe',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
-	},
-	{
 		id: 167,
 		name: 'recipe_desolator',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
@@ -2747,16 +2817,6 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
 	},
 	{
-		id: 1947,
-		name: 'Skypiercer Recipe',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
-	},
-	{
-		id: 1948,
-		name: 'Skypiercer',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/skypiercer.png'
-	},
-	{
 		id: 211,
 		name: 'recipe_ring_of_aquila',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
@@ -2767,79 +2827,14 @@ const items = [
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
 	},
 	{
-		id: 292,
-		name: 'Stygian Desolator',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/stygian_desolator.png'
-	},
-	{
 		id: 317,
 		name: 'Recipe: Fallen Sky',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
 	},
 	{
-		id: 1949,
-		name: 'Stone of Recall',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/stone_of_recall.png'
-	},
-	{
-		id: 1950,
-		name: 'Horn of Battle',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/horn_of_battle.png'
-	},
-	{
-		id: 1951,
-		name: 'Greater Horn of Battle',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/horn_of_battle_greater.png'
-	},
-	{
-		id: 1911,
-		name: 'Helm of the Hivemind',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/helm_of_the_hivemind.png'
-	},
-	{
-		id: 1884,
-		name: 'Claszian Timepiece',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/claszian_timepiece.png'
-	},
-	{
-		id: 1916,
-		name: 'Brick',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/brick.png'
-	},
-	{
-		id: 1917,
-		name: 'Balmhook',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/balmhook.png'
-	},
-	{
-		id: 1880,
-		name: 'Red Ledger',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/red_ledger.png'
-	},
-	{
-		id: 1881,
-		name: "Berserker's Hood",
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/berserkers_hood.png'
-	},
-	{
-		id: 1882,
-		name: 'Vile Phial',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/vile_phial.png'
-	},
-	{
-		id: 1883,
-		name: 'Nothl Sigil',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/nothl_sigil.png'
-	},
-	{
-		id: 1952,
-		name: 'recipe_berserkers_sabatons',
+		id: 1101,
+		name: 'Harpoon Recipe',
 		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png'
-	},
-	{
-		id: 1953,
-		name: 'Sabatons of Mordiggian',
-		img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/berserkers_sabatons.png'
 	},
 	{
 		id: 0,

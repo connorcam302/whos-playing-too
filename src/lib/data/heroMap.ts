@@ -630,6 +630,11 @@ heroMap.set(145, {
 	name: 'Kez',
 	img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/kez.png'
 });
+heroMap.set(150, {
+	id: 150,
+	name: 'Bex & Bogg',
+	img: 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bex.png'
+});
 heroMap.set(155, {
 	id: 155,
 	name: 'Largo',
