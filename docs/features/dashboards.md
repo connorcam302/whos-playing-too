@@ -40,7 +40,7 @@ This endpoint uses a different request shape from match filters: JSON-encoded `r
 
 ## Other pages
 
-`/2024-shareholder-report` is a historical report, with personal reports, individual/match records, yearly team selections, stack summaries and ticker graphics. Its route folder, `src/lib/data/reportData.ts` and `getTOTWCounts` contain report-specific data and logic. Do not treat its year-specific assumptions as current dashboard defaults.
+`/2024-shareholder-report` is a historical report, with personal reports, individual/match records, yearly team selections, stack summaries and ticker graphics. Its route folder, `src/lib/data/reportData.ts` and `getTOTWCounts` contain report-specific data and logic. Do not treat its year-specific assumptions as current dashboard defaults. Computed annual recaps for any year live in [Wrapped](wrapped.md).
 
 `/about` explains the product. `/leaderboard` currently renders “Page Under Development”; active rankings are provided by heroes and roles instead.
 

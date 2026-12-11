@@ -28,7 +28,8 @@
 		{ link: '/records', title: 'Records' },
 		{ link: '/stats', title: 'Stats' },
 		{ link: '/stack-analysis', title: 'Draft' },
-		{ link: '/comparison', title: 'Comparison' }
+		{ link: '/comparison', title: 'Comparison' },
+		{ link: '/wrapped', title: 'Wrapped' }
 	];
 
 	let innerWidth = $state(0);

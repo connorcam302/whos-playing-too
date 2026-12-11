@@ -220,7 +220,7 @@ The palette is restrained: dark zinc surfaces for structure, green primary for a
 
 ### Named Rules
 
-**The Data Scale Rule.** Avoid hero-scale typography inside product panels. Metrics should be large enough to scan, not so large that they dominate the workflow. The largest in-panel number should rarely exceed 1.5rem.
+**The Data Scale Rule.** Avoid hero-scale typography inside product panels. Metrics should be large enough to scan, not so large that they dominate the workflow. The largest in-panel number should rarely exceed 1.5rem. The one exception is the Wrapped annual recap (`/wrapped`), a presentation surface: each chapter can have one headline number up to `text-5xl` and secondary headline stats up to `text-3xl`. Its panels, borders and colour rules are otherwise unchanged.
 
 **The Poppins Boundary Rule.** Poppins is display-only. Never use it for body text, table cells, or form labels. If something reads like data, it uses Nunito Sans.
 
