@@ -100,7 +100,9 @@
 		</div>
 		<!-- Front -->
 		<div
-			class="card-face card-front absolute inset-0 flex flex-col overflow-hidden rounded-[6cqw] border-2 border-[var(--accent)] bg-zinc-950 text-left"
+			class="card-face card-front absolute inset-0 flex flex-col overflow-hidden rounded-[6cqw] border-2 text-left {foil
+				? 'foil-edge border-transparent'
+				: 'border-[var(--accent)] bg-zinc-950'}"
 		>
 			<div class="art relative h-[56%] shrink-0 overflow-hidden">
 				<div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_70%,var(--accent),transparent_70%)] opacity-40"></div>
@@ -124,7 +126,7 @@
 				>
 				<span
 					class="absolute top-[4cqw] left-[5cqw] max-w-[70%] truncate rounded-full px-[3cqw] py-[0.8cqw] font-display text-[3.8cqw] font-black tracking-wider uppercase {foil
-						? 'bg-white/90 text-zinc-950'
+						? 'foil-chip text-zinc-950'
 						: 'bg-black/60 text-zinc-200'}">{foil ? `Foil · #1 ${foilLabel}` : label}</span
 				>
 			</div>
@@ -175,28 +177,54 @@
 	.card-front {
 		transform: rotateY(180deg);
 	}
+	/* Foil: a holographic edge, rainbow bands that show only around the
+	   pointer (or the phone's tilt), and a soft glare. Kept faint so the art
+	   and text stay readable. */
+	.foil-edge {
+		background:
+			linear-gradient(#09090b, #09090b) padding-box,
+			linear-gradient(
+					120deg,
+					#f0abfc,
+					#fde68a,
+					#86efac,
+					#7dd3fc,
+					#c4b5fd,
+					#f0abfc
+				)
+				border-box;
+		background-size:
+			100% 100%,
+			300% 300%;
+		background-position:
+			0 0,
+			var(--mx) var(--my);
+	}
+	.foil-chip {
+		background-image: linear-gradient(90deg, #f0abfc, #fde68a, #86efac, #7dd3fc, #c4b5fd);
+	}
 	.foil {
-		background: linear-gradient(
+		background: repeating-linear-gradient(
 			115deg,
-			transparent 20%,
-			rgba(255, 0, 170, 0.5) 32%,
-			rgba(255, 200, 0, 0.5) 40%,
-			rgba(0, 255, 170, 0.5) 48%,
-			rgba(0, 170, 255, 0.5) 56%,
-			rgba(170, 0, 255, 0.5) 64%,
-			transparent 76%
+			#f0abfc 0%,
+			#fde68a 3%,
+			#86efac 6%,
+			#7dd3fc 9%,
+			#c4b5fd 12%,
+			#f0abfc 15%
 		);
-		background-size: 250% 250%;
+		background-size: 300% 300%;
 		background-position: var(--mx) var(--my);
 		mix-blend-mode: color-dodge;
-		opacity: 0.55;
+		opacity: 0.22;
+		mask-image: radial-gradient(circle at var(--mx) var(--my), black, transparent 55%);
 		transition: background-position 120ms linear;
 	}
 	.glare {
 		background: radial-gradient(
 			circle at var(--mx) var(--my),
-			rgba(255, 255, 255, 0.35),
-			transparent 45%
+			rgba(255, 255, 255, 0.22),
+			transparent 40%
 		);
 		mix-blend-mode: overlay;
 	}

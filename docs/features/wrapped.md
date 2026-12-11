@@ -121,7 +121,7 @@ On the slide the main card sits raised in the middle, between the two side cards
 
 **Leaderboards.** `leaderboards` holds, for each ranking metric, every player in the ranking pool with their formatted value and rank, best first. It is the same for every story in a year and empty for a Cameo. The heatmap uses Monday-first weeks and shows "Played on X of Y days", where Y counts only the days elapsed so far in the current year.
 
-**Foil card.** `foil` lists the ranking keys where the player is #1 in the pool, excluding deaths. Any entry makes the main card in the hand foil: a rainbow sheen and glare that follow the pointer (or device tilt on phones) and a "Foil · #1 {metric}" badge.
+**Foil card.** `foil` lists the ranking keys where the player is #1 in the pool, excluding deaths. Any entry makes the main card in the hand foil: a pastel holographic edge, faint rainbow bands and a soft glare that show around the pointer (or follow device tilt on phones), kept light so the art and text stay readable, and a pastel "Foil · #1 {metric}" badge. The group story's Roll call marks foil players with the same pastel edge and a Foil chip.
 
 **Celebrations.** A spark burst plays on Time served when the player is the most active, on How you stack up when they are #1 at anything, on Runs for a winning streak of 5+, and as each card flips (the most for a foil main card).
 
