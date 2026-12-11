@@ -820,12 +820,18 @@
 					<img src={entry.topHero.img} alt="" class="absolute inset-0 h-full w-full object-cover opacity-30 transition-opacity group-hover:opacity-50" />
 				{/if}
 				<span class="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent"></span>
+				{#if entry.foil}
+					<span
+						class="foil-chip absolute top-2 right-2 rounded-full px-2 py-0.5 font-display text-[10px] font-black tracking-wider text-zinc-950 uppercase"
+						>Foil</span
+					>
+				{/if}
 				<span class="relative flex items-center gap-2">
 					<img src={entry.player.image} alt="" class="h-7 w-7 rounded" />
 					<span class="truncate font-display text-sm font-bold">{entry.player.username}</span>
 				</span>
 				<span class="relative mt-1 font-display text-xs font-black text-[var(--hero)] uppercase">
-					{entry.archetype || 'The Cameo'}{entry.foil ? ' · Foil' : ''}
+					{entry.archetype || 'The Cameo'}
 				</span>
 			</a>
 		{/each}
@@ -950,6 +956,9 @@
 </StoryDeck>
 
 <style>
+	.foil-chip {
+		background-image: linear-gradient(90deg, #f0abfc, #fde68a, #86efac, #7dd3fc, #c4b5fd);
+	}
 	.foil-border {
 		background:
 			linear-gradient(#0b0d11, #0b0d11) padding-box,
