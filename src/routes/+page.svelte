@@ -12,6 +12,7 @@
 	import WeeklyDigestSkeleton from '$lib/components/digest/WeeklyDigestSkeleton.svelte';
 	import PlayerOverview from '$lib/components/player/PlayerOverview.svelte';
 	import * as Card from '$lib/components/ui/card/index.js';
+	import WrappedPromo from '$lib/components/wrapped/WrappedPromo.svelte';
 
 	let { data } = $props();
 
@@ -130,6 +131,9 @@
 
 	<!-- Main Content -->
 	<div class="mx-auto w-full max-w-7xl px-4">
+		{#if data.wrappedPromoYear}
+			<WrappedPromo year={data.wrappedPromoYear} />
+		{/if}
 		<PlayerOverview refreshKey={visibleMatchBlocks[0]?.matchData?.id} />
 		<!-- Matches & Stats -->
 		<section class="mt-6 mb-12">

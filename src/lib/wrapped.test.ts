@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+	getWrappedPromoYear,
 	buildWrappedReport,
 	calculateStreaks,
 	calculateTotals,
@@ -154,4 +155,11 @@ test('empty year produces an empty report without awards', () => {
 	assert.equal(report.group.previousTotals, null);
 	assert.deepEqual(report.group.awards, []);
 	assert.deepEqual(report.players, []);
+});
+
+test('the home page promo runs through December in UK time', () => {
+	assert.equal(getWrappedPromoYear(Date.UTC(2026, 11, 1, 0, 0)), 2026);
+	assert.equal(getWrappedPromoYear(Date.UTC(2026, 11, 31, 23, 59)), 2026);
+	assert.equal(getWrappedPromoYear(Date.UTC(2026, 10, 30, 23, 59)), null);
+	assert.equal(getWrappedPromoYear(Date.UTC(2027, 0, 1, 0, 0)), null);
 });

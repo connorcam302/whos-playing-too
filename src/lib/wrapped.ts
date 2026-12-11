@@ -240,6 +240,13 @@ export const getLocalParts = (timestamp: number) => {
 	};
 };
 
+// The home page advertises Wrapped through December (UK time) only. Returns the
+// year to promote, or null outside December.
+export const getWrappedPromoYear = (now = Date.now()) => {
+	const parts = getLocalParts(Math.floor(now / 1000));
+	return parts.month === 11 ? Number(parts.date.slice(0, 4)) : null;
+};
+
 // ----- Small helpers ------------------------------------------------------
 
 const rate = (wins: number, games: number) => (games > 0 ? (wins / games) * 100 : 0);

@@ -5,6 +5,7 @@ import {
 	getFlopOfTheWeek
 } from '$lib/server/db-functions';
 import { getWeeklyDigest } from '$lib/server/weeklyDigest';
+import { getWrappedPromoYear } from '$lib/wrapped';
 
 export const load = async () => {
 	const heroStats = getHeroStats();
@@ -17,6 +18,8 @@ export const load = async () => {
 		playerStats,
 		totw,
 		fotw,
-		digest
+		digest,
+		// Temporary: set only in December, so the Wrapped promo disappears in January.
+		wrappedPromoYear: getWrappedPromoYear()
 	};
 };

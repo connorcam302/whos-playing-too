@@ -2,6 +2,10 @@
 
 An annual recap of the group's Dota year, plus a personal recap for each tracked person. It replaces the hand-entered approach of `/2024-shareholder-report`. Every number is computed from stored match rows, so any year can be generated, including the current year.
 
+## Entry points
+
+Wrapped is not in the site navigation. During December (UK time) the home page shows a temporary promo (`WrappedPromo.svelte`): `getWrappedPromoYear` in `src/lib/wrapped.ts` returns the current year only in December, and `src/routes/+page.server.ts` passes it as `wrappedPromoYear`, so the promo disappears on 1 January and comes back each December. It links to the group story and to `/wrapped/{year}` (with `?player=` for the current-player preference). Its ✕ hides it for that year in the browser (`whos-playing:wrapped-promo-dismissed:{year}` in localStorage); it renders after mount so a dismissed promo never flashes in. Otherwise people reach Wrapped by direct link, search or shared story links.
+
 ## Routes and URL state
 
 | Route                                  | Behavior                                                                               |
