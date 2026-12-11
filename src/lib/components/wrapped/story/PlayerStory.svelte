@@ -1,10 +1,14 @@
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
-	import { Check, Link, RotateCcw, ArrowUpRight } from 'lucide-svelte';
+	import { Check, Download, Link, RotateCcw, Share2 } from 'lucide-svelte';
 	import { getRoleIcon, getRoleName } from '$lib/functions';
-	import { STORY_POOL_GAMES, type WrappedStory } from '$lib/wrapped-story';
+	import {
+		STORY_POOL_GAMES,
+		type WrappedStory,
+		type WrappedStreakGame
+	} from '$lib/wrapped-story';
 	import { formatDayMonth, formatIsoDate, monthNames, ordinal } from '../format';
 	import StoryDeck from './StoryDeck.svelte';
 	import StorySlide from './StorySlide.svelte';
@@ -15,7 +19,10 @@
 	import HeroTicker from './HeroTicker.svelte';
 	import YearHeatmap from './YearHeatmap.svelte';
 	import Sparks from './Sparks.svelte';
-	import { getHeroRender, getHeroSlug } from '$lib/hero-assets';
+	import GameTicket from './GameTicket.svelte';
+	import HoverTip from './HoverTip.svelte';
+	import WinLoss from './WinLoss.svelte';
+	import { getHeroIcon, getHeroRender, getHeroSlug } from '$lib/hero-assets';
 	import { heroColours } from '$lib/data/heroColours';
 
 	type Props = {
@@ -98,8 +105,54 @@
 	};
 
 	const shortDate = (timestamp: number) => formatDayMonth(timestamp);
-	const duration = (seconds: number) =>
-		`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+	const iconOf = (img: string) => {
+		const slug = getHeroSlug(img);
+		return slug ? getHeroIcon(slug) : img;
+	};
+	const hourLabel = (hour: number) =>
+		`${String(hour).padStart(2, '0')}:00–${String((hour + 1) % 24).padStart(2, '0')}:00`;
+	const stackNames = ['Solo', 'Duo', 'Trio', '4-stack', '5-stack'];
+
+	let maxHourly = $derived(Math.max(1, ...summary.hourly));
+	// The hour with the best win rate among hours with at least 10 games.
+	let bestHour = $derived(
+		summary.hourly
+			.map((games, hour) => ({
+				hour,
+				games,
+				winRate: games > 0 ? Math.round((story.hourlyWins[hour] / games) * 1000) / 10 : 0
+			}))
+			.filter((entry) => entry.games >= 10)
+			.sort((a, b) => b.winRate - a.winRate || b.games - a.games)[0] ?? null
+	);
+	let stackPeak = $derived(story.stackSizes.indexOf(Math.max(...story.stackSizes)));
+
+	// The summary card image; the version busts caches when new games arrive.
+	let summaryUrl = $derived(
+		`/wrapped/${story.year}/${summary.player.id}/summary.png?v=${story.dataThrough}`
+	);
+	let summaryLoaded = $state(false);
+	let canShareFiles = $state(false);
+
+	onMount(() => {
+		try {
+			canShareFiles =
+				typeof navigator.canShare === 'function' &&
+				navigator.canShare({ files: [new File([''], 'card.png', { type: 'image/png' })] });
+		} catch {
+			canShareFiles = false;
+		}
+	});
+
+	const shareCard = async () => {
+		try {
+			const blob = await (await fetch(summaryUrl)).blob();
+			const file = new File([blob], `wrapped-${story.year}.png`, { type: 'image/png' });
+			await navigator.share({ files: [file], title: `${name}’s Wrapped ${story.year}` });
+		} catch {
+			// Cancelled or not allowed: the Download button still works.
+		}
+	};
 	const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : '±'}${Math.abs(value)}`;
 
 	const volumeQuip = () => {
@@ -260,6 +313,7 @@
 				accent: accents.rose,
 				kicker: 'Runs',
 				label: 'Your streaks',
+				wide: true,
 				content: streaks
 			},
 			partner && {
@@ -267,6 +321,7 @@
 				accent: accents.cyan,
 				kicker: 'Your people',
 				label: `You played most with ${partner.player.username}`,
+				wide: true,
 				content: people
 			},
 			{
@@ -280,6 +335,14 @@
 				wide: true,
 				posters: cardHeroes.map((hero) => slugOf(hero?.img)),
 				content: card
+			},
+			{
+				id: 'share',
+				accent: heroAccent(topHero?.img, accents.purple),
+				kicker: 'Share it',
+				label: 'Your Wrapped summary card',
+				wide: true,
+				content: share
 			},
 			{
 				id: 'outro',
@@ -402,26 +465,29 @@
 {/snippet}
 
 {#snippet firstGameBody()}
+	{@const span = Math.round((story.lastGame.startTime - story.firstGame.startTime) / 86400)}
+	{@const sameGame = story.lastGame.matchId === story.firstGame.matchId}
 	{@render headline(shortDate(story.firstGame.startTime))}
 	{@render lead(
-		`Your first game of ${story.year}: ${story.firstGame.hero.name}, ${getRoleName(story.firstGame.role)?.toLowerCase() ?? 'any position'}. You ${story.firstGame.won ? 'won it' : 'lost it'}, going ${story.firstGame.kills}/${story.firstGame.deaths}/${story.firstGame.assists}.`
+		`Your first game of ${story.year}: ${story.firstGame.hero.name}, ${getRoleName(story.firstGame.role)?.toLowerCase() ?? 'any position'}. You ${story.firstGame.won ? 'won it' : 'lost it'}, going ${story.firstGame.kills}/${story.firstGame.deaths}/${story.firstGame.assists}${story.firstGame.with.length > 0 ? ` with ${story.firstGame.with.map((mate) => mate.username).join(' and ')}` : ', solo'}.`
 	)}
-	<a
-		href="/match/{story.firstGame.matchId}"
-		class="reveal flex w-fit items-center gap-3 rounded-xl border border-white/10 bg-black/40 p-2 pr-4 backdrop-blur hover:border-[var(--accent)]"
-		style="--delay: 400ms"
-	>
-		<img src={story.firstGame.hero.img} alt="" class="h-12 w-20 rounded-lg object-cover" />
-		<span class="font-display text-sm font-semibold">{story.firstGame.hero.name}</span>
-		<span
-			class="rounded px-1.5 py-0.5 text-xs font-bold {story.firstGame.won
-				? 'bg-green-500/20 text-green-400'
-				: 'bg-red-500/20 text-red-400'}">{story.firstGame.won ? 'Won' : 'Lost'}</span
-		>
-	</a>
-	{#if story.lastGame.matchId !== story.firstGame.matchId}
-		<p class="reveal text-sm text-zinc-400" style="--delay: 520ms">
-			Most recently: {story.lastGame.hero.name} on {shortDate(story.lastGame.startTime)}.
+	<div class="grid gap-3 {sameGame ? '' : 'sm:grid-cols-2'}">
+		<GameTicket game={story.firstGame} label="Game 1" class="reveal" style="--delay: 380ms" />
+		{#if !sameGame}
+			<GameTicket
+				game={story.lastGame}
+				label="{story.isComplete ? 'Last' : 'Latest'} · game {totals.games}"
+				class="reveal"
+				style="--delay: 480ms"
+			/>
+		{/if}
+	</div>
+	{#if !sameGame}
+		<p class="reveal text-sm text-zinc-400" style="--delay: 580ms">
+			{(totals.games - 1).toLocaleString('en-GB')} games and {span} days between them.
+			{story.firstGame.hero.id === story.lastGame.hero.id
+				? `${story.firstGame.hero.name} at both ends. Loyal.`
+				: `From ${story.firstGame.hero.name} to ${story.lastGame.hero.name}.`}
 		</p>
 	{/if}
 {/snippet}
@@ -452,7 +518,12 @@
 		{@render headline(`${monthNames[summary.busiestMonth]} was your month`)}
 		{@render lead(`${summary.monthly[summary.busiestMonth]} games in ${monthNames[summary.busiestMonth]} alone.`)}
 		<div class="reveal" style="--delay: 380ms">
-			<YearHeatmap year={story.year} daily={story.daily} dataThrough={story.dataThrough} />
+			<YearHeatmap
+				year={story.year}
+				daily={story.daily}
+				dailyWins={story.dailyWins}
+				dataThrough={story.dataThrough}
+			/>
 		</div>
 		{#if story.busiestDay}
 			<p class="reveal text-base text-zinc-300" style="--delay: 520ms">
@@ -477,35 +548,111 @@
 			{String(summary.favouriteHour).padStart(2, '0')}:00
 		</p>
 		{@render headline(clockQuip(summary.favouriteHour), 220)}
-		<div class="reveal grid gap-0.5" style="grid-template-columns: repeat(24, minmax(0, 1fr)); --delay: 360ms" aria-hidden="true">
-			{#each summary.hourly as value}
-				<div
-					class="h-10 rounded-sm bg-[var(--accent)]"
-					style:opacity={value === 0 ? 0.08 : 0.2 + (value / Math.max(1, ...summary.hourly)) * 0.8}
-				></div>
-			{/each}
+		<div class="reveal flex flex-col gap-1" style="--delay: 360ms">
+			<HoverTip label="Games by start hour">
+				<div class="flex h-24 items-end gap-0.5">
+					{#each summary.hourly as value, hour (hour)}
+						<button
+							type="button"
+							class="flex h-full flex-1 cursor-default items-end rounded-sm hover:bg-white/5 focus-visible:bg-white/10 focus-visible:outline-none"
+							data-tip={hour}
+							aria-label="{hourLabel(hour)}: {value} games, {story.hourlyWins[hour]} won"
+						>
+							<span
+								class="block w-full rounded-sm bg-[var(--accent)] transition-opacity"
+								style:height="{value === 0 ? 4 : 8 + (value / maxHourly) * 92}%"
+								style:opacity={value === 0 ? 0.12 : hour === summary.favouriteHour ? 1 : 0.55}
+							></span>
+						</button>
+					{/each}
+				</div>
+				{#snippet tip(hour: number)}
+					<p class="font-semibold text-white">{hourLabel(hour)}</p>
+					<WinLoss games={summary.hourly[hour]} wins={story.hourlyWins[hour]} />
+				{/snippet}
+			</HoverTip>
+			<div class="grid text-[10px] text-zinc-500 tabular-nums" style="grid-template-columns: repeat(24, minmax(0, 1fr));" aria-hidden="true">
+				{#each [0, 6, 12, 18] as hour}
+					<span style="grid-column: {hour + 1};">{String(hour).padStart(2, '0')}</span>
+				{/each}
+			</div>
 		</div>
 		<p class="reveal text-sm text-zinc-400" style="--delay: 460ms">
-			Game start times, UK time. {lateShare}% of your games started after midnight.
+			Game start times, UK time. {lateShare}% of your games started after midnight. Hover or tap an hour.
 		</p>
+		{#if bestHour}
+			<p class="reveal text-sm text-zinc-300" style="--delay: 540ms">
+				Your winningest hour: <strong class="text-white">{hourLabel(bestHour.hour)}</strong>,
+				{bestHour.winRate}% won across {bestHour.games} games.
+			</p>
+		{/if}
 	{/if}
 {/snippet}
 
 {#snippet main()}
 	{#if topHero}
-		<div class="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-10">
+		<div class="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
 			<div class="order-2 flex flex-col gap-5 md:order-1">
 				{@render headline(topHero.name)}
 				{@render lead(
 					`${topHero.games} games and ${story.topHeroHours} hours together. You won ${topHero.winRate}% of them.`
 				)}
+				{#if story.mainHero}
+					{@const hero = story.mainHero}
+					<dl class="reveal grid grid-cols-2 gap-2 sm:grid-cols-4" style="--delay: 340ms">
+						{@render tile('Average KDA', `${hero.kills}/${hero.deaths}/${hero.assists}`)}
+						{@render tile('Impact', `${hero.impact}`, `${signed(Math.round((hero.impact - totals.avgImpact) * 10) / 10)} vs your average`)}
+						{@render tile('GPM', hero.gpm === null ? '—' : `${hero.gpm}`)}
+						{@render tile('Best run', `${hero.winStreak} W`, 'in a row on it')}
+					</dl>
+					<div class="reveal flex flex-col gap-1" style="--delay: 420ms">
+						<p class="text-xs tracking-wide text-zinc-400 uppercase">{topHero.name}, month by month</p>
+						<HoverTip label="{topHero.name} games by month">
+							<div class="flex h-16 items-end gap-1">
+								{#each hero.monthly as games, month (month)}
+									<button
+										type="button"
+										class="flex h-full flex-1 cursor-default items-end rounded-sm hover:bg-white/5 focus-visible:bg-white/10 focus-visible:outline-none"
+										data-tip={month}
+										aria-label="{monthNames[month]}: {games} games, {hero.monthlyWins[month]} won"
+									>
+										<span
+											class="block w-full rounded-sm bg-[var(--accent)]"
+											style:height="{games === 0 ? 4 : 10 + (games / Math.max(1, ...hero.monthly)) * 90}%"
+											style:opacity={games === 0 ? 0.12 : 0.8}
+										></span>
+									</button>
+								{/each}
+							</div>
+							{#snippet tip(month: number)}
+								<p class="font-semibold text-white">{monthNames[month]}</p>
+								<WinLoss games={hero.monthly[month]} wins={hero.monthlyWins[month]} />
+							{/snippet}
+						</HoverTip>
+						<div class="flex gap-1 text-center text-[10px] text-zinc-500" aria-hidden="true">
+							{#each monthNames as month}<span class="flex-1">{month[0]}</span>{/each}
+						</div>
+					</div>
+					<p class="reveal text-sm text-zinc-400" style="--delay: 500ms">
+						First picked on {shortDate(hero.firstPlayed)}{hero.role
+							? `, mostly as ${getRoleName(hero.role)?.toLowerCase()}`
+							: ''}.
+						{#if hero.bestGame}
+							Best game on it:
+							<a href="/match/{hero.bestGame.matchId}" class="text-[var(--accent)] underline-offset-2 hover:underline"
+								>{hero.bestGame.impact} impact, {shortDate(hero.bestGame.startTime)}</a
+							>.
+						{/if}
+					</p>
+				{/if}
 				{#if summary.topHeroes.length > 1}
-					<div class="reveal flex flex-wrap items-center gap-2" style="--delay: 420ms">
+					<div class="reveal flex flex-wrap items-center gap-2" style="--delay: 580ms">
 						<span class="text-sm text-zinc-400">Also on rotation:</span>
-						{#each summary.topHeroes.slice(1, 5) as hero (hero.id)}
+						{#each summary.topHeroes.slice(1, 5) as other (other.id)}
 							<span class="flex items-center gap-1.5 rounded-lg bg-black/40 py-1 pr-2 pl-1 text-sm">
-								<img src={hero.img} alt="" class="h-6 w-10 rounded object-cover" />
-								{hero.name}
+								<img src={other.img} alt="" class="h-6 w-10 rounded object-cover" />
+								{other.name}
+								<span class="tabular-nums text-zinc-500">{other.games}</span>
 							</span>
 						{/each}
 					</div>
@@ -514,6 +661,14 @@
 			<div class="order-1 md:order-2">{@render heroStage(topHero.img, topHero.name)}</div>
 		</div>
 	{/if}
+{/snippet}
+
+{#snippet tile(label: string, value: string, note = '')}
+	<div class="flex flex-col rounded-xl border border-white/10 bg-black/40 px-3 py-2 backdrop-blur">
+		<dt class="text-[10px] tracking-wide text-zinc-500 uppercase">{label}</dt>
+		<dd class="font-display text-lg font-bold tabular-nums">{value}</dd>
+		{#if note}<dd class="text-[11px] text-zinc-400">{note}</dd>{/if}
+	</div>
 {/snippet}
 
 {#snippet pool()}
@@ -625,56 +780,102 @@
 		)}
 	{/if}
 	{@render lead(`Ranked against the ${story.rankings[0]?.of ?? 0} players with ${STORY_POOL_GAMES}+ games.`)}
-	<ol class="reveal flex flex-col gap-2.5" style="--delay: 380ms">
-		{#each story.rankings as ranking (ranking.key)}
-			<li class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_4.5rem] items-center gap-3 text-sm md:grid-cols-[12rem_minmax(0,1fr)_5rem]">
-				<span class="truncate text-zinc-300">{ranking.label}</span>
-				<span class="relative h-2 rounded-full bg-white/10">
-					<span
-						class="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#0b0d11] bg-[var(--accent)]"
-						style:left="{ranking.percentile * 100}%"
-					></span>
-				</span>
-				<span class="text-right font-display font-bold tabular-nums">
-					{ranking.rank}<span class="text-xs font-normal text-zinc-500">/{ranking.of}</span>
-				</span>
-			</li>
-		{/each}
-	</ol>
-	<p class="reveal text-xs text-zinc-500" style="--delay: 480ms">Right is higher. For deaths, that isn’t a compliment.</p>
+	<HoverTip class="reveal" label="Rankings">
+		<ol class="flex flex-col gap-1" style="--delay: 380ms">
+			{#each story.rankings as ranking, position (ranking.key)}
+				<li>
+					<button
+						type="button"
+						class="grid w-full cursor-default grid-cols-[minmax(0,9rem)_minmax(0,1fr)_4.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left text-sm hover:bg-white/5 focus-visible:bg-white/10 focus-visible:outline-none md:grid-cols-[12rem_minmax(0,1fr)_5rem]"
+						data-tip={position}
+						aria-label="{ranking.label}: {ranking.rank} of {ranking.of}. Show leaderboard"
+					>
+					<span class="truncate text-zinc-300">{ranking.label}</span>
+					<span class="relative h-2 rounded-full bg-white/10">
+						<span
+							class="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#0b0d11] bg-[var(--accent)]"
+							style:left="{ranking.percentile * 100}%"
+						></span>
+					</span>
+					<span class="text-right font-display font-bold tabular-nums">
+						{ranking.rank}<span class="text-xs font-normal text-zinc-500">/{ranking.of}</span>
+					</span>
+					</button>
+				</li>
+			{/each}
+		</ol>
+		{#snippet tip(position: number)}
+			{@const ranking = story.rankings[position]}
+			<p class="mb-1.5 font-semibold text-white">{ranking.label}</p>
+			<ol class="flex w-56 flex-col gap-0.5">
+				{#each story.leaderboards[ranking.key] ?? [] as entry (entry.player.id)}
+					<li
+						class="grid grid-cols-[1.25rem_1rem_minmax(0,1fr)_auto] items-center gap-2 rounded px-1 {entry.player.id ===
+						summary.player.id
+							? 'bg-white/10 font-semibold text-white'
+							: 'text-zinc-300'}"
+					>
+						<span class="text-right tabular-nums text-zinc-500">{entry.rank}</span>
+						<img src={entry.player.image} alt="" class="h-4 w-4 rounded" />
+						<span class="truncate">{entry.player.username}</span>
+						<span class="tabular-nums">{entry.value}</span>
+					</li>
+				{/each}
+			</ol>
+		{/snippet}
+	</HoverTip>
+	<p class="reveal text-xs text-zinc-500" style="--delay: 480ms">
+		Right is higher. For deaths, that isn’t a compliment. Hover or tap a row for the full leaderboard.
+	</p>
 {/snippet}
 
 {#snippet bestGame()}
 	{#if summary.bestGame}
+		{@const game = story.bestGame}
 		<div class="grid items-center gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-10">
 			<div class="order-2 flex flex-col gap-5 md:order-1">
-				<p class="reveal font-display text-8xl leading-none font-black text-[var(--accent)] md:text-[9rem]" style="--delay: 80ms">
+				<p class="reveal font-display text-8xl leading-none font-black text-[var(--accent)] md:text-[7.5rem]" style="--delay: 80ms">
 					<CountUp value={summary.bestGame.impact} />
 				</p>
 				{@render headline('impact. Your best game.', 200)}
-				<a
-					href="/match/{summary.bestGame.matchId}"
-					class="reveal flex flex-wrap items-center gap-4 rounded-2xl border border-white/10 bg-black/40 p-3 backdrop-blur hover:border-[var(--accent)]"
-					style="--delay: 360ms"
-				>
-					<span class="flex flex-col">
-						<span class="font-display text-lg font-bold">{summary.bestGame.hero.name}</span>
-						<span class="text-sm text-zinc-400">
-							{shortDate(summary.bestGame.startTime)} · {duration(summary.bestGame.duration)} ·
-							{summary.bestGame.kills}/{summary.bestGame.deaths}/{summary.bestGame.assists}
-						</span>
-					</span>
-					<span
-						class="rounded px-2 py-1 text-xs font-bold {summary.bestGame.won
-							? 'bg-green-500/20 text-green-400'
-							: 'bg-red-500/20 text-red-400'}">{summary.bestGame.won ? 'Won' : 'Lost'}</span
-					>
-					<span class="ml-auto flex items-center gap-1 text-sm text-[var(--accent)]"
-						>Open match <ArrowUpRight class="h-4 w-4" /></span
-					>
-				</a>
+				{#if game}
+					{@const comparisons = [
+						{ label: 'Kills', value: game.kills, average: story.perGame.kills },
+						{ label: 'Deaths', value: game.deaths, average: story.perGame.deaths },
+						{ label: 'Assists', value: game.assists, average: story.perGame.assists },
+						{ label: 'GPM', value: game.gpm, average: story.perGame.gpm },
+						{ label: 'Hero damage', value: game.heroDamage, average: story.perGame.heroDamage }
+					].filter((row) => row.value !== null && row.average !== null && row.average > 0)}
+					<p class="reveal -mt-2 text-sm text-zinc-400" style="--delay: 260ms">
+						{Math.round((game.impact / Math.max(1, totals.avgImpact)) * 10) / 10}× your average impact of {totals.avgImpact}.
+					</p>
+					<div class="grid gap-4 lg:grid-cols-2">
+					<GameTicket {game} label="Game of the year" class="reveal" style="--delay: 340ms" />
+					<div class="reveal flex flex-col gap-1.5" style="--delay: 440ms">
+						<p class="text-xs tracking-wide text-zinc-400 uppercase">That game vs your average</p>
+						{#each comparisons as row (row.label)}
+							{@const ratio = row.value! / row.average!}
+							<div class="grid grid-cols-[5.5rem_minmax(0,1fr)_5rem] items-center gap-2 text-sm">
+								<span class="text-zinc-300">{row.label}</span>
+								<span class="relative h-2 rounded-full bg-white/10">
+									<span
+										class="absolute inset-y-0 left-0 rounded-full bg-[var(--accent)]"
+										style:width="{Math.min(100, ratio * 50)}%"
+									></span>
+									<span class="absolute -top-1 h-4 w-0.5 bg-white/70" style="left: 50%;" title="Your average"></span>
+								</span>
+								<span class="text-right tabular-nums">
+									{row.value!.toLocaleString('en-GB')}
+									<span class="text-xs text-zinc-500">{Math.round(ratio * 10) / 10}×</span>
+								</span>
+							</div>
+						{/each}
+						<p class="text-[11px] text-zinc-500">The white line is your average game.</p>
+					</div>
+					</div>
+				{/if}
 				{#if summary.worstGame}
-					<p class="reveal text-sm text-zinc-500" style="--delay: 480ms">
+					<p class="reveal text-sm text-zinc-500" style="--delay: 540ms">
 						And the one we don’t mention: {summary.worstGame.hero.name}, {summary.worstGame.impact} impact,
 						{shortDate(summary.worstGame.startTime)}.
 					</p>
@@ -688,8 +889,10 @@
 {/snippet}
 
 {#snippet streaks()}
+	<div class="grid gap-6 md:grid-cols-2 md:gap-10">
+	<div class="flex flex-col gap-5">
 	{#if summary.winStreak}
-		<p class="reveal relative w-fit font-display text-8xl leading-none font-black text-green-400 md:text-[9rem]" style="--delay: 80ms">
+		<p class="reveal relative w-fit font-display text-8xl leading-none font-black text-green-400 md:text-[7.5rem]" style="--delay: 80ms">
 			<CountUp value={summary.winStreak.length} />
 			{#if summary.winStreak.length >= 5}<Sparks />{/if}
 		</p>
@@ -698,17 +901,101 @@
 			`${shortDate(summary.winStreak.start)} to ${shortDate(summary.winStreak.end)}. Untouchable.`,
 			320
 		)}
+		{#if story.winStreakGames.length > 0}
+			{@render streakHeroes(story.winStreakGames, 'border-green-400', 400)}
+		{/if}
 	{/if}
+	</div>
 	{#if summary.lossStreak}
-		<p class="reveal mt-4 max-w-xl border-t border-white/10 pt-4 text-base text-zinc-300" style="--delay: 460ms">
-			And the <strong class="text-red-400">{summary.lossStreak.length}-game</strong> slide from
-			{shortDate(summary.lossStreak.start)} to {shortDate(summary.lossStreak.end)}. You kept queueing anyway.
-		</p>
+		<div class="reveal flex flex-col gap-3 border-t border-white/10 pt-4 md:justify-end md:border-t-0 md:border-l md:pt-0 md:pl-10" style="--delay: 600ms">
+			<p class="font-display text-5xl leading-none font-black text-red-400 md:text-6xl">{summary.lossStreak.length}</p>
+			<p class="font-display text-xl font-black uppercase">losses in a row</p>
+			<p class="text-base text-zinc-300">
+				{shortDate(summary.lossStreak.start)} to {shortDate(summary.lossStreak.end)}. You kept queueing anyway.
+			</p>
+			{#if story.lossStreakGames.length > 0}
+				{@render streakHeroes(story.lossStreakGames, 'border-red-400', 0)}
+			{/if}
+		</div>
 	{/if}
+	</div>
+	{#if story.form.results.length > 1}
+		<div class="reveal flex flex-col gap-1.5" style="--delay: 500ms">
+			<p class="text-xs tracking-wide text-zinc-400 uppercase">Your year, game by game</p>
+			<div class="relative pt-5">
+				<div class="flex h-10 items-stretch overflow-hidden rounded" aria-hidden="true">
+					{#each story.form.results as result, position (position)}
+						<span class="min-w-0 flex-1 {result === 'W' ? 'bg-green-500/70' : 'bg-red-500/60'}"></span>
+					{/each}
+				</div>
+				{#each [
+					{ start: story.form.winStreakStart, length: summary.winStreak?.length ?? 0, label: 'Best run', colour: 'text-green-300' },
+					{ start: story.form.lossStreakStart, length: summary.lossStreak?.length ?? 0, label: 'Worst run', colour: 'text-red-300' }
+				] as run (run.label)}
+					{#if run.start !== null && run.length > 0}
+						<span
+							class="pointer-events-none absolute top-5 bottom-0 rounded-sm ring-2 ring-white"
+							style:left="{(run.start / story.form.results.length) * 100}%"
+							style:width="max(3px, {(run.length / story.form.results.length) * 100}%)"
+						></span>
+						<span
+							class="absolute top-0 -translate-x-1/2 text-[10px] font-semibold whitespace-nowrap {run.colour}"
+							style:left="clamp(2rem, {((run.start + run.length / 2) / story.form.results.length) * 100}%, calc(100% - 2rem))"
+							>{run.label}</span
+						>
+					{/if}
+				{/each}
+			</div>
+			<p class="text-xs text-zinc-500">
+				{story.form.results.length.toLocaleString('en-GB')} games, January on the left. Green is a win.
+			</p>
+		</div>
+	{/if}
+{/snippet}
+
+<!-- The heroes of a streak in order, with each game's KDA on hover or tap. -->
+{#snippet streakHeroes(games: WrappedStreakGame[], ring: string, delay: number)}
+	{@const shown = games.slice(0, 16)}
+	{@const kills = games.reduce((sum, game) => sum + game.kills, 0)}
+	{@const deaths = games.reduce((sum, game) => sum + game.deaths, 0)}
+	{@const assists = games.reduce((sum, game) => sum + game.assists, 0)}
+	<div class="reveal flex flex-col gap-2" style="--delay: {delay}ms">
+		<HoverTip label="Heroes in the streak">
+			<div class="flex flex-wrap gap-1.5">
+				{#each shown as game, position (game.matchId)}
+					<button
+						type="button"
+						data-tip={position}
+						aria-label="{game.hero.name}, {game.won ? 'won' : 'lost'}, {game.kills}/{game.deaths}/{game.assists}"
+						class="block h-9 w-9 cursor-default overflow-hidden rounded-md border-2 {ring}"
+					>
+						<img src={iconOf(game.hero.img)} alt="" class="h-full w-full object-cover" />
+					</button>
+				{/each}
+				{#if games.length > shown.length}
+					<span class="flex h-9 items-center px-1 text-xs text-zinc-400">+{games.length - shown.length}</span>
+				{/if}
+			</div>
+			{#snippet tip(position: number)}
+				{@const game = shown[position]}
+				<p class="font-semibold text-white">Game {position + 1}: {game.hero.name}</p>
+				<p class="tabular-nums">
+					<span class={game.won ? 'text-green-400' : 'text-red-400'}>{game.won ? 'Won' : 'Lost'}</span>
+					· {game.kills}/{game.deaths}/{game.assists}
+				</p>
+			{/snippet}
+		</HoverTip>
+		<p class="text-xs text-zinc-400 tabular-nums">
+			{new Set(games.map((game) => game.hero.id)).size}
+			{new Set(games.map((game) => game.hero.id)).size === 1 ? 'hero' : 'heroes'} · {kills}/{deaths}/{assists} across the run
+		</p>
+	</div>
 {/snippet}
 
 {#snippet people()}
 	{#if partner}
+		<div class="grid gap-6 md:grid-cols-2 md:items-center md:gap-12">
+		<div class="flex flex-col gap-5">
 		<div class="reveal flex items-center gap-3" style="--delay: 60ms">
 			<img
 				src={summary.player.image}
@@ -726,14 +1013,39 @@
 		{@render lead(
 			`${partner.games} games together. ${story.partnerHours} hours side by side. ${partner.winRate}% won.`
 		)}
+		{#if story.partner}
+			{@const detail = story.partner}
+			<dl class="reveal grid grid-cols-2 gap-2 sm:grid-cols-3" style="--delay: 360ms">
+				{#if detail.winRateWithout !== null}
+					{@render tile(
+						'Without them',
+						`${detail.winRateWithout}%`,
+						`${signed(Math.round((partner.winRate - detail.winRateWithout) * 10) / 10)} points with them`
+					)}
+				{/if}
+				{#if detail.topHero}
+					{@render tile('Your pick together', detail.topHero.name, `${detail.topHero.games} games`)}
+				{/if}
+				{@render tile('First together', shortDate(detail.first), `Latest ${shortDate(detail.last)}`)}
+			</dl>
+		{/if}
+		</div>
+		<div class="flex flex-col gap-5">
 		{#if summary.topPartners.length > 1}
-			<div class="reveal flex flex-wrap gap-2" style="--delay: 420ms">
-				{#each summary.topPartners.slice(1, 5) as other (other.player.id)}
-					<span class="flex items-center gap-2 rounded-lg bg-black/40 py-1 pr-3 pl-1 text-sm">
+			<div class="reveal flex flex-col gap-1.5" style="--delay: 440ms">
+				<p class="text-xs tracking-wide text-zinc-400 uppercase">Your squad</p>
+				{#each summary.topPartners.slice(0, 5) as other (other.player.id)}
+					<div class="grid grid-cols-[1.5rem_minmax(0,7rem)_minmax(0,1fr)_6rem] items-center gap-3 text-sm">
 						<img src={other.player.image} alt="" class="h-6 w-6 rounded" />
-						{other.player.username}
-						<span class="tabular-nums text-zinc-500">{other.games}</span>
-					</span>
+						<span class="truncate text-zinc-200">{other.player.username}</span>
+						<span class="h-2 rounded-full bg-white/10">
+							<span
+								class="block h-full rounded-full {other.player.id === partner.player.id ? 'bg-[var(--accent)]' : 'bg-white/40'}"
+								style:width="{(other.games / partner.games) * 100}%"
+							></span>
+						</span>
+						<span class="text-right text-xs tabular-nums text-zinc-400">{other.games} · {other.winRate}%</span>
+					</div>
 				{/each}
 			</div>
 		{/if}
@@ -742,9 +1054,25 @@
 				Lucky charm: {summary.bestPartner.player.username}, {summary.bestPartner.winRate}% won together.
 			</p>
 		{/if}
-		<p class="reveal text-sm text-zinc-500" style="--delay: 600ms">
-			{Math.round((summary.soloGames / Math.max(1, totals.games)) * 100)}% of your games had no other tracked player.
-		</p>
+		<div class="reveal flex flex-col gap-1.5" style="--delay: 600ms">
+			<p class="text-xs tracking-wide text-zinc-400 uppercase">How you queued</p>
+			<div class="grid grid-cols-5 gap-2">
+				{#each story.stackSizes as games, size (size)}
+					<div class="flex flex-col gap-1">
+						<div class="flex h-14 items-end rounded bg-white/5">
+							<div
+								class="w-full rounded {size === stackPeak ? 'bg-[var(--accent)]' : 'bg-white/35'}"
+								style:height="{games === 0 ? 0 : 8 + (games / Math.max(1, ...story.stackSizes)) * 92}%"
+							></div>
+						</div>
+						<span class="text-center text-[11px] text-zinc-400">{stackNames[size]}</span>
+						<span class="text-center text-xs font-semibold tabular-nums">{games}</span>
+					</div>
+				{/each}
+			</div>
+		</div>
+		</div>
+		</div>
 	{/if}
 {/snippet}
 
@@ -813,6 +1141,58 @@
 					240
 				)}
 			{/if}
+		</div>
+	</div>
+{/snippet}
+
+{#snippet share()}
+	<div class="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:gap-12">
+		<div class="order-2 flex flex-col gap-5 md:order-1">
+			{@render headline('Your year on one card.')}
+			{@render lead('Your type, your numbers and your top five heroes. Post it in the group chat and wait.')}
+			<div class="reveal flex flex-wrap gap-2" style="--delay: 380ms">
+				{#if canShareFiles}
+					<button
+						type="button"
+						onclick={shareCard}
+						class="flex h-11 items-center gap-2 rounded-full bg-[var(--accent)] px-5 font-display text-sm font-bold text-zinc-950 hover:opacity-90"
+					>
+						<Share2 class="h-4 w-4" /> Share card
+					</button>
+				{/if}
+				<a
+					href="{summaryUrl}&download"
+					download
+					class="flex h-11 items-center gap-2 rounded-full px-5 font-display text-sm font-bold {canShareFiles
+						? 'bg-white/10 hover:bg-white/20'
+						: 'bg-[var(--accent)] text-zinc-950 hover:opacity-90'}"
+				>
+					<Download class="h-4 w-4" /> Download
+				</a>
+				<button
+					type="button"
+					onclick={copyLink}
+					class="flex h-11 items-center gap-2 rounded-full bg-white/10 px-5 font-display text-sm font-bold hover:bg-white/20"
+				>
+					{#if copied}<Check class="h-4 w-4" /> Copied{:else}<Link class="h-4 w-4" /> Copy link{/if}
+				</button>
+			</div>
+		</div>
+		<div class="reveal order-1 mx-auto w-[min(62vw,19rem)] md:order-2 md:w-[23rem]" style="--delay: 120ms">
+			<div class="relative aspect-[4/5] overflow-hidden rounded-2xl bg-white/5 shadow-[0_30px_80px_-20px_var(--accent)] ring-1 ring-white/15">
+				{#if !summaryLoaded}
+					<div class="absolute inset-0 flex items-center justify-center text-sm text-zinc-500">Dealing your card…</div>
+				{/if}
+				<img
+					src={summaryUrl}
+					alt="{name}’s Wrapped {story.year} summary card"
+					width="1080"
+					height="1350"
+					class="relative h-full w-full transition-opacity duration-500"
+					class:opacity-0={!summaryLoaded}
+					onload={() => (summaryLoaded = true)}
+				/>
+			</div>
 		</div>
 	</div>
 {/snippet}

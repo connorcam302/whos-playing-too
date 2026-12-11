@@ -32,7 +32,7 @@
 
 {#if !$prefersReducedMotion}
 	{#key trigger}
-		<div class="pointer-events-none absolute inset-0 overflow-visible" aria-hidden="true">
+		<span class="pointer-events-none absolute inset-0 block overflow-visible" aria-hidden="true">
 			{#each particles as particle}
 				<span
 					class="spark"
@@ -43,7 +43,7 @@
 					style:--duration="{particle.duration}ms"
 				></span>
 			{/each}
-		</div>
+		</span>
 	{/key}
 {/if}
 

@@ -4,13 +4,14 @@ An annual recap of the group's Dota year, plus a personal recap for each tracked
 
 ## Routes and URL state
 
-| Route                               | Behavior                                                                               |
-| ----------------------------------- | -------------------------------------------------------------------------------------- |
-| `/wrapped`                          | 307 redirect to the current UTC year, keeping the query string                         |
-| `/wrapped/[year]`                   | Group report for that year; 404 for non-four-digit years, before 2021 or in the future |
-| `/wrapped/[year]?player=N`          | Opens the personal report for internal player ID `N`                                   |
-| `/wrapped/[year]/[player]`          | Full-screen personal story; 404 for an invalid year or a player with no eligible games |
-| `/wrapped/[year]/[player]/card.png` | 1200×630 PNG share card used as the story's link preview; same 404 rules               |
+| Route                                  | Behavior                                                                               |
+| -------------------------------------- | -------------------------------------------------------------------------------------- |
+| `/wrapped`                             | 307 redirect to the current UTC year, keeping the query string                         |
+| `/wrapped/[year]`                      | Group report for that year; 404 for non-four-digit years, before 2021 or in the future |
+| `/wrapped/[year]?player=N`             | Opens the personal report for internal player ID `N`                                   |
+| `/wrapped/[year]/[player]`             | Full-screen personal story; 404 for an invalid year or a player with no eligible games |
+| `/wrapped/[year]/[player]/card.png`    | 1200×630 PNG share card used as the story's link preview; same 404 rules               |
+| `/wrapped/[year]/[player]/summary.png` | 1080×1350 PNG summary card to download or share (`?download` to save); same 404 rules  |
 
 The Group/Personal switch and the player select update `?player` with `replaceState`. They do not reload, because the server already sends every person's personal summary. **Personal** preselects the current-player preference (`whos-playing:current-player`) when that person has games, otherwise the first player alphabetically. An unknown or ineligible `?player` shows an inline empty state. The year links keep the selected player. **Copy link** copies the current URL.
 
@@ -59,24 +60,25 @@ Calculations: `buildWrappedStories` in `src/lib/wrapped-story.ts`, tested by `sr
 
 The story is a deck of full-screen slides in a fixed overlay above the site navigation. Slides are skipped when their data is missing:
 
-| Slide                  | Content                                                                                                                                                                 |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Intro                  | Name, year (marked "so far" while the year is in progress), games and hours, over a scrolling ticker of the player's 24 most played heroes, with the main hero's render |
-| Where it began         | First game of the year (hero render, position, result, KDA) and the most recent game                                                                                    |
-| Time served            | Count-up of games, hours and days, activity rank, change on the previous year                                                                                           |
-| Your season            | Busiest month, a day-by-day calendar heatmap (UK days), biggest single day, best win-rate month (10+ games)                                                             |
-| Dota o'clock           | Favourite start hour, hour strip, share of games after midnight                                                                                                         |
-| Your main              | Most played hero, games, hours on it, win rate, next four heroes                                                                                                        |
-| Your hero pool         | Every hero as an icon; played heroes light up in first-play order; the newest hero                                                                                      |
-| Where you actually won | Best hero (10+ games), only if it differs from the main                                                                                                                 |
-| Your lane              | Top position, the games in each position, and the most played hero in the top position (with its render)                                                                |
-| The scoreline          | Wins and losses, totals, win-rate change on the previous year                                                                                                           |
-| How you stack up       | Rank and position for nine metrics against the ranking pool                                                                                                             |
-| Game of your year      | Highest-impact game with a match link, and the lowest-impact game                                                                                                       |
-| Runs                   | Longest winning and losing streaks                                                                                                                                      |
-| Your people            | Most frequent partner, hours together, other partners, lucky charm, solo share                                                                                          |
-| Your hand              | Three face-down cards to flip: the player type in the middle and two side cards; the main card can be foil                                                              |
-| That's a wrap          | Summary card, the top three heroes' renders, Copy link, Replay, Full breakdown, Group Wrapped                                                                           |
+| Slide                  | Content                                                                                                                                                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Intro                  | Name, year (marked "so far" while the year is in progress), games and hours, over a scrolling ticker of the player's 24 most played heroes, with the main hero's render                                                          |
+| Where it began         | Tickets for the first and latest game (hero art, result, time, duration, position, KDA, impact, GPM, tracked teammates, match link), the gap between them, and the first-game hero render                                        |
+| Time served            | Count-up of games, hours and days, activity rank, change on the previous year                                                                                                                                                    |
+| Your season            | Busiest month, a day-by-day calendar heatmap (UK days) with each day's games and win–loss on hover or tap, biggest single day, best win-rate month (10+ games)                                                                   |
+| Dota o'clock           | Favourite start hour, a 24-hour bar chart with each hour's games and win–loss on hover or tap, share of games after midnight, best win-rate hour (10+ games)                                                                     |
+| Your main              | Most played hero: games, hours, win rate, average KDA, impact against the player's average, GPM, longest win run on it, games by month (win–loss on hover or tap), first pick, usual position, best game on it, next four heroes |
+| Your hero pool         | Every hero as an icon; played heroes light up in first-play order; each hero's games, win–loss and first pick on hover or tap; the newest hero                                                                                   |
+| Where you actually won | Best hero (10+ games), only if it differs from the main                                                                                                                                                                          |
+| Your lane              | Top position, the games in each position, and the most played hero in the top position (with its render)                                                                                                                         |
+| The scoreline          | Wins and losses, totals, win-rate change on the previous year                                                                                                                                                                    |
+| How you stack up       | Rank and position for nine metrics against the ranking pool; hovering, focusing or tapping a row shows that metric's full leaderboard                                                                                            |
+| Game of your year      | Highest-impact game as a ticket, its impact against the player's average, kills, deaths, assists, GPM and hero damage against their per-game averages, and the lowest-impact game                                                |
+| Runs                   | Longest winning and losing streaks side by side, each with its heroes in order (KDA on hover or tap) and total KDA, and the whole year as a win/loss strip with both runs marked                                                 |
+| Your people            | Most frequent partner: hours and win rate together, win rate without them, the player's most picked hero with them, first and latest game together; top five partners; lucky charm; games by stack size (solo to 5-stack)        |
+| Your hand              | Three face-down cards to flip: the player type in the middle and two side cards; the main card can be foil                                                                                                                       |
+| Share it               | The summary card image with Share (where the browser can share files), Download and Copy link                                                                                                                                    |
+| That's a wrap          | Summary card, the top three heroes' renders, Copy link, Replay, Full breakdown, Group Wrapped                                                                                                                                    |
 
 **Navigation.**
 
@@ -86,9 +88,10 @@ The story is a deck of full-screen slides in a fixed overlay above the site navi
 - A segmented progress bar, the current slide number and previous/next buttons are always visible.
 - A polite live region announces each slide's label.
 - Slides scroll vertically when the content is taller than the screen.
+- Charts with detail on hover use `HoverTip.svelte`: hovering, focusing or tapping a marked cell shows a tooltip, kept inside the chart and flipped below the cell near the top of the screen. Taps inside these charts do not advance the story. Hour bars, month bars, ranking rows and streak heroes are buttons, so the details are also reachable by keyboard; the calendar and hero pool are hover and tap only.
 - Animations (reveals, count-ups, the card flip, sparks, the hero ticker, foil tilt and animated hero renders) are turned off under `prefers-reduced-motion`.
 
-**Slide URLs.** Each slide has its own URL: `?slide=<id>` (for example `?slide=card`), and the first slide uses the bare story URL. The parameter follows the current slide with `replaceState`, so a reload keeps the place without adding history entries, and Escape or ✕ still leaves the story. An unknown or skipped slide ID opens the first slide. Slide IDs are `intro`, `first-game`, `volume`, `calendar`, `clock`, `main`, `pool`, `best-hero`, `role`, `record`, `rankings`, `best-game`, `streaks`, `people`, `card` and `outro`. **Copy link** on the last slide copies the story's start URL, without `slide`.
+**Slide URLs.** Each slide has its own URL: `?slide=<id>` (for example `?slide=card`), and the first slide uses the bare story URL. The parameter follows the current slide with `replaceState`, so a reload keeps the place without adding history entries, and Escape or ✕ still leaves the story. An unknown or skipped slide ID opens the first slide. Slide IDs are `intro`, `first-game`, `volume`, `calendar`, `clock`, `main`, `pool`, `best-hero`, `role`, `record`, `rankings`, `best-game`, `streaks`, `people`, `card`, `share` and `outro`. **Copy link** on the last slide copies the story's start URL, without `slide`.
 
 **Ranking pool.** People with at least `STORY_POOL_GAMES` (10) games that year. Each ranking is `1 + the number of pool members with a strictly higher value`. Its percentile is the share of the pool below the player, with ties counted as half. A player under the threshold has no rankings and is a **Cameo**. Rankings with no data (GPM or hero damage that is always null or zero) are left out.
 
@@ -103,7 +106,11 @@ The story is a deck of full-screen slides in a fixed overlay above the site navi
 
 On the slide the main card sits raised in the middle, between the two side cards. Tapping a card flips it and shows its type, tagline and evidence below; tapping a face-up card shows its details again. Each card shows a different top-three hero's animated render, except One-Trick and Loyalist cards, which show the main hero. Renders mount only once a card is face up. Cards are sized in container units, so all three fit side by side on a phone.
 
-**Hero pool and calendar.** `heroPool` lists each distinct hero with games and the first-played date, in first-play order. `daily` holds games per Europe/London day, index 0 being 1 January. The heatmap uses Monday-first weeks and shows "Played on X of Y days", where Y counts only the days elapsed so far in the current year.
+**Hero pool and calendar.** `heroPool` lists each distinct hero with games, wins and the first-played date, in first-play order. `daily` and `dailyWins` hold games and wins per Europe/London day, index 0 being 1 January; `hourlyWins` holds wins per UK start hour, matching `summary.hourly`.
+
+**Game details.** `firstGame`, `lastGame` and `bestGame` (the report's highest-impact game) add GPM, hero damage and `with`: the other tracked players on the same side of that match. `mainHero` holds averages, monthly games and wins, first pick, usual position, longest win run and best game on the most played hero. `form.results` is every game in order as `W` or `L`, with the index where the report's longest winning and losing streaks start; `winStreakGames` and `lossStreakGames` list those streaks' games. `stackSizes` counts games by the number of tracked players on the side (solo to five). `partner` compares the top partner: win rate in games without them, the player's most picked hero with them, first and latest game together, and the best game together.
+
+**Leaderboards.** `leaderboards` holds, for each ranking metric, every player in the ranking pool with their formatted value and rank, best first. It is the same for every story in a year and empty for a Cameo. The heatmap uses Monday-first weeks and shows "Played on X of Y days", where Y counts only the days elapsed so far in the current year.
 
 **Foil card.** `foil` lists the ranking keys where the player is #1 in the pool, excluding deaths. Any entry makes the main card in the hand foil: a rainbow sheen and glare that follow the pointer (or device tilt on phones) and a "Foil · #1 {metric}" badge.
 
@@ -118,13 +125,17 @@ Asset URLs are derived from the hero image slug in `src/lib/hero-assets.ts` (Val
 - **Animated renders.** The hero's transparent animated render appears on Intro (main hero), Where it began, Your main, Where you actually won, Your lane (top position hero), Game of your year, each face-up card in Your hand, and That's a wrap (the top three heroes). `HeroRender.svelte` shows the static PNG poster first and fades the video in once it plays: HEVC `.mov` for Safari, VP9 `.webm` for everyone else. Video is skipped under reduced motion or the Save-Data hint, and the art hides if the poster fails. The next slide's posters are preloaded.
 - **Hero colours.** Hero slides take their accent colour from `src/lib/data/heroColours.ts`, falling back to the slide's default. Valve's CDN does not send CORS headers for this site, so colours cannot be read from images in the browser. Instead `bun run build-hero-colours` (`src/scripts/buildHeroColours.ts`) downloads every hero crop, takes the dominant saturated hue and writes the file. It is a heuristic: skin tones sometimes win over a hero's theme colour. Rerun it when heroes are added.
 
-## Share card
+## Share images
 
-`card.png/+server.ts` renders a 1200×630 PNG with `renderWrappedCard` (`src/lib/server/wrapped-card.ts`): the hero crop, player type, avatar, a foil badge if earned and four stats, in Satori (to SVG) then sharp (to PNG). Poppins SemiBold and Black are bundled in `src/lib/server/fonts` under the SIL Open Font License (`OFL.txt`) and read with `read()` from `$app/server`. Images are fetched with a 4-second timeout and left out on failure.
+There are two images, both from `src/lib/server/wrapped-card.ts`.
+
+**Summary card.** `summary.png/+server.ts` renders a 1080×1350 (4:5) PNG with `renderWrappedSummary`: the player, type and tagline, games, hours, win rate and impact, the top five heroes with crops, games and win rates, top position, best win run, most frequent partner, the side cards, and the site address. The address comes from `BASE_URL` (falling back to the request origin), without its scheme. `?download` adds a `Content-Disposition: attachment` header named `wrapped-{year}-{player}.png`. The Share it slide loads it with `?v={dataThrough}` so new games bust browser caches. **Share card** fetches the PNG and passes it to the Web Share API; it appears only where `navigator.canShare` accepts an image file, otherwise **Download** is the main action.
+
+**Link preview card.** `card.png/+server.ts` renders a 1200×630 PNG with `renderWrappedCard` (`src/lib/server/wrapped-card.ts`): the hero crop, player type, avatar, a foil badge if earned and four stats, in Satori (to SVG) then sharp (to PNG). Poppins SemiBold and Black are bundled in `src/lib/server/fonts` under the SIL Open Font License (`OFL.txt`) and read with `read()` from `$app/server`. Images are fetched with a 4-second timeout and left out on failure.
 
 The story page sets Open Graph and Twitter `summary_large_image` tags pointing at the card, so a pasted story link shows the card in Discord and similar apps. Previews need absolute URLs: the page builds them from `BASE_URL` (trailing slashes removed) and falls back to the request origin. Set `BASE_URL` to the public site address in production, or the preview may point at an internal host.
 
-Rendered PNGs are kept in an in-process LRU of 100 entries keyed by year, player and the data's last game, and served with `Cache-Control: public, max-age=86400` for finished years and `max-age=600` for the current year.
+Rendered PNGs of both kinds share an in-process LRU of 100 entries keyed by image type, year, player and the data's last game (and the site address for the summary), and served with `Cache-Control: public, max-age=86400` for finished years and `max-age=600` for the current year.
 
 ## Caching and failure modes
 
@@ -148,4 +159,4 @@ Components are in `src/lib/components/wrapped`: `Chapter`, `HeadlineStat`, `Mont
 bun test src/lib/wrapped.test.ts src/lib/wrapped-story.test.ts
 ```
 
-For UI changes, check the group and personal views; the story with keyboard, tap, swipe and reduced motion; a short phone screen (360×640) for slide scrolling; Safari and Chrome for the animated renders; `/wrapped/[year]/[player]/card.png` for the share card; `?player` with an unknown ID, a year with no data, the current (year-to-date) year, and a phone-width layout. Live numbers need the configured database. You can reconcile a group total with `/stats` filtered to the same dates.
+For UI changes, check the group and personal views; the story with keyboard, tap, swipe and reduced motion; a short phone screen (360×640) for slide scrolling; Safari and Chrome for the animated renders; `/wrapped/[year]/[player]/card.png` and `summary.png` for the share images; hover and tap tooltips on the calendar, hours, hero pool, rankings and streaks; `?player` with an unknown ID, a year with no data, the current (year-to-date) year, and a phone-width layout. Live numbers need the configured database. You can reconcile a group total with `/stats` filtered to the same dates.

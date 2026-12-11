@@ -1,6 +1,7 @@
-// Renders a player's Wrapped card as a 1200×630 PNG for link previews
-// (Discord, Slack, etc.). Satori lays out the card as SVG with text converted to
-// paths, then sharp rasterises it.
+// Renders a player's Wrapped images: a 1200×630 card for link previews
+// (Discord, Slack, etc.) and a 1080×1350 summary card to download and share.
+// Satori lays each out as SVG with text converted to paths, then sharp
+// rasterises it.
 import satori from 'satori';
 import sharp from 'sharp';
 import { read } from '$app/server';
@@ -8,10 +9,13 @@ import poppinsSemiBold from '$lib/server/fonts/Poppins-SemiBold.ttf';
 import poppinsBlack from '$lib/server/fonts/Poppins-Black.ttf';
 import { heroColours } from '$lib/data/heroColours';
 import { getHeroCrop, getHeroSlug } from '$lib/hero-assets';
+import { getRoleName } from '$lib/functions';
 import type { WrappedStory } from '$lib/wrapped-story';
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
+export const SUMMARY_WIDTH = 1080;
+export const SUMMARY_HEIGHT = 1350;
 const IMAGE_TIMEOUT_MS = 4000;
 const CACHE_LIMIT = 100;
 
@@ -202,25 +206,243 @@ const buildCard = (
 	);
 };
 
-export const renderWrappedCard = async (story: WrappedStory) => {
-	const key = `${story.year}:${story.summary.player.id}:${story.dataThrough}`;
+const accentOf = (story: WrappedStory) => {
+	const slug = getHeroSlug(story.summary.topHeroes[0]?.img);
+	return (slug && heroColours[slug]) || '#a855f7';
+};
+
+// Renders once per year, player and data version; later requests reuse the PNG.
+const renderPng = async (
+	key: string,
+	width: number,
+	height: number,
+	build: () => Promise<Node>
+) => {
 	const cached = cache.get(key);
 	if (cached) return cached;
-
-	const slug = getHeroSlug(story.summary.topHeroes[0]?.img);
-	const accent = (slug && heroColours[slug]) || '#a855f7';
-	const [avatar, crop] = await Promise.all([
-		toDataUri(story.summary.player.image),
-		toDataUri(slug ? getHeroCrop(slug) : null)
-	]);
-	const svg = await satori(buildCard(story, avatar, crop, accent) as never, {
-		width: CARD_WIDTH,
-		height: CARD_HEIGHT,
+	const svg = await satori((await build()) as never, {
+		width,
+		height,
 		fonts: await loadFonts()
 	});
 	const png = await sharp(Buffer.from(svg)).png().toBuffer();
-
 	if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!);
 	cache.set(key, png);
 	return png;
 };
+
+const versionOf = (story: WrappedStory) =>
+	`${story.year}:${story.summary.player.id}:${story.dataThrough}`;
+
+export const renderWrappedCard = (story: WrappedStory) =>
+	renderPng(`card:${versionOf(story)}`, CARD_WIDTH, CARD_HEIGHT, async () => {
+		const slug = getHeroSlug(story.summary.topHeroes[0]?.img);
+		const [avatar, crop] = await Promise.all([
+			toDataUri(story.summary.player.image),
+			toDataUri(slug ? getHeroCrop(slug) : null)
+		]);
+		return buildCard(story, avatar, crop, accentOf(story));
+	});
+
+const summaryStat = (label: string, value: string, accent: string) =>
+	el(
+		'div',
+		{
+			flexDirection: 'column',
+			flex: 1,
+			padding: '22px 26px',
+			borderRadius: 24,
+			backgroundColor: 'rgba(255,255,255,0.05)',
+			border: '1px solid rgba(255,255,255,0.08)'
+		},
+		[
+			el('div', { fontSize: 64, fontWeight: 900, lineHeight: 1, color: accent }, value),
+			el(
+				'div',
+				{ marginTop: 8, fontSize: 20, fontWeight: 600, letterSpacing: 3, color: '#a1a1aa' },
+				label.toUpperCase()
+			)
+		]
+	);
+
+const fact = (label: string, value: string, image: string | null = null) =>
+	el('div', { flexDirection: 'column', flex: 1, gap: 6 }, [
+		el(
+			'div',
+			{ fontSize: 18, fontWeight: 600, letterSpacing: 3, color: '#71717a' },
+			label.toUpperCase()
+		),
+		el('div', { alignItems: 'center', gap: 10 }, [
+			image
+				? el('img', { width: 40, height: 40, borderRadius: 10 }, undefined, {
+						src: image,
+						width: 40,
+						height: 40
+					})
+				: null,
+			el('div', { fontSize: 30, fontWeight: 900, color: '#f4f4f5' }, value)
+		])
+	]);
+
+const buildSummary = (
+	story: WrappedStory,
+	images: { avatar: string | null; partner: string | null; crops: (string | null)[] },
+	accent: string,
+	site: string
+) => {
+	const summary = story.summary;
+	const totals = summary.totals;
+	const heroes = summary.topHeroes.slice(0, 5);
+	const partner = summary.topPartners[0];
+	const role = summary.roles[0];
+	const foil = story.rankings.find((ranking) => ranking.key === story.foil[0]);
+	const side = story.cards.slice(1).map((card) => card.name);
+
+	return el(
+		'div',
+		{
+			width: SUMMARY_WIDTH,
+			height: SUMMARY_HEIGHT,
+			flexDirection: 'column',
+			padding: '64px 72px',
+			backgroundColor: '#0b0d11',
+			backgroundImage: `radial-gradient(circle at 90% 0%, ${accent}55, transparent 50%), radial-gradient(circle at 0% 100%, ${accent}33, transparent 45%)`,
+			fontFamily: 'Poppins',
+			color: '#f4f4f5'
+		},
+		[
+			el('div', { justifyContent: 'space-between', alignItems: 'center' }, [
+				el(
+					'div',
+					{ fontSize: 22, fontWeight: 600, letterSpacing: 6, color: accent },
+					`WHOS-PLAYING · WRAPPED ${story.year}${story.isComplete ? '' : ' SO FAR'}`
+				),
+				foil
+					? el(
+							'div',
+							{
+								fontSize: 16,
+								fontWeight: 900,
+								letterSpacing: 3,
+								color: '#0b0d11',
+								padding: '6px 14px',
+								borderRadius: 999,
+								backgroundImage:
+									'linear-gradient(90deg, #f0abfc, #fde68a, #86efac, #7dd3fc, #c4b5fd)'
+							},
+							`FOIL · #1 ${foil.label.toUpperCase()}`
+						)
+					: null
+			]),
+			el('div', { alignItems: 'center', gap: 28, marginTop: 44 }, [
+				images.avatar
+					? el(
+							'img',
+							{ width: 132, height: 132, borderRadius: 28, border: `5px solid ${accent}` },
+							undefined,
+							{ src: images.avatar, width: 132, height: 132 }
+						)
+					: null,
+				el('div', { flexDirection: 'column', flex: 1 }, [
+					el('div', { fontSize: 64, fontWeight: 900, lineHeight: 1 }, summary.player.username),
+					el(
+						'div',
+						{ marginTop: 10, fontSize: 40, fontWeight: 900, color: accent, lineHeight: 1 },
+						story.archetype.name.toUpperCase()
+					),
+					el(
+						'div',
+						{ marginTop: 8, fontSize: 24, fontWeight: 600, color: '#a1a1aa' },
+						story.archetype.tagline
+					)
+				])
+			]),
+			el('div', { gap: 20, marginTop: 44 }, [
+				summaryStat('Games', totals.games.toLocaleString('en-GB'), '#f4f4f5'),
+				summaryStat('Hours', Math.round(totals.hours).toLocaleString('en-GB'), '#f4f4f5'),
+				summaryStat('Win rate', `${Math.round(totals.winRate)}%`, accent),
+				summaryStat('Impact', `${Math.round(totals.avgImpact)}`, accent)
+			]),
+			el(
+				'div',
+				{ marginTop: 44, fontSize: 20, fontWeight: 600, letterSpacing: 4, color: '#71717a' },
+				'TOP HEROES'
+			),
+			el(
+				'div',
+				{ flexDirection: 'column', gap: 12, marginTop: 16 },
+				heroes.map((hero, index) =>
+					el(
+						'div',
+						{
+							alignItems: 'center',
+							gap: 22,
+							padding: 10,
+							borderRadius: 18,
+							backgroundColor: index === 0 ? `${accent}22` : 'rgba(255,255,255,0.03)'
+						},
+						[
+							el(
+								'div',
+								{
+									width: 40,
+									fontSize: 30,
+									fontWeight: 900,
+									color: index === 0 ? accent : '#52525b'
+								},
+								`${index + 1}`
+							),
+							images.crops[index]
+								? el(
+										'img',
+										{ width: 128, height: 72, borderRadius: 12, objectFit: 'cover' },
+										undefined,
+										{
+											src: images.crops[index],
+											width: 128,
+											height: 72
+										}
+									)
+								: el('div', { width: 128, height: 72 }),
+							el('div', { flex: 1, fontSize: 32, fontWeight: 900 }, hero.name),
+							el('div', { flexDirection: 'column', alignItems: 'flex-end', paddingRight: 12 }, [
+								el('div', { fontSize: 28, fontWeight: 900 }, `${hero.games} games`),
+								el(
+									'div',
+									{ fontSize: 20, fontWeight: 600, color: '#a1a1aa' },
+									`${Math.round(hero.winRate)}% won`
+								)
+							])
+						]
+					)
+				)
+			),
+			el('div', { gap: 24, marginTop: 40 }, [
+				role ? fact('Position', getRoleName(role.role) ?? 'Flex') : null,
+				summary.winStreak ? fact('Best run', `${summary.winStreak.length} wins`) : null,
+				partner ? fact('Played most with', partner.player.username, images.partner) : null
+			]),
+			el('div', { marginTop: 'auto', justifyContent: 'space-between', alignItems: 'flex-end' }, [
+				el(
+					'div',
+					{ fontSize: 22, fontWeight: 600, color: '#a1a1aa', maxWidth: 700 },
+					side.length > 0 ? `Also: ${side.join(' · ')}` : ''
+				),
+				el('div', { fontSize: 22, fontWeight: 600, color: '#52525b' }, site)
+			])
+		]
+	);
+};
+
+export const renderWrappedSummary = (story: WrappedStory, site: string) =>
+	renderPng(`summary:${versionOf(story)}:${site}`, SUMMARY_WIDTH, SUMMARY_HEIGHT, async () => {
+		const [avatar, partner, ...crops] = await Promise.all([
+			toDataUri(story.summary.player.image),
+			toDataUri(story.summary.topPartners[0]?.player.image),
+			...story.summary.topHeroes.slice(0, 5).map((hero) => {
+				const slug = getHeroSlug(hero.img);
+				return toDataUri(slug ? getHeroCrop(slug) : hero.img);
+			})
+		]);
+		return buildSummary(story, { avatar, partner, crops }, accentOf(story), site);
+	});

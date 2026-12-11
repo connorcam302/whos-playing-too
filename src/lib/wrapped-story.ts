@@ -68,14 +68,72 @@ export type WrappedRanking = {
 	percentile: number;
 };
 
+export type WrappedLeaderboardEntry = {
+	player: WrappedPlayerRef;
+	value: string;
+	rank: number;
+};
+
+// A game with the extra numbers the story shows, and the tracked teammates.
+export type WrappedStoryGame = WrappedGame & {
+	gpm: number | null;
+	heroDamage: number | null;
+	with: WrappedPlayerRef[];
+};
+
+export type WrappedStreakGame = {
+	matchId: number;
+	won: boolean;
+	hero: { id: number; name: string; img: string };
+	kills: number;
+	deaths: number;
+	assists: number;
+};
+
 export type WrappedStory = {
 	year: number;
 	isComplete: boolean;
 	dataThrough: number;
 	groupGames: number;
 	summary: WrappedPlayer;
-	firstGame: WrappedGame;
-	lastGame: WrappedGame;
+	firstGame: WrappedStoryGame;
+	lastGame: WrappedStoryGame;
+	// The highest-impact game, with teammates and economy numbers.
+	bestGame: WrappedStoryGame | null;
+	// How the player did on their most played hero.
+	mainHero: {
+		id: number;
+		kills: number;
+		deaths: number;
+		assists: number;
+		impact: number;
+		gpm: number | null;
+		// Games and wins on the hero in each month (index 0 = January).
+		monthly: number[];
+		monthlyWins: number[];
+		firstPlayed: number;
+		role: number | null;
+		winStreak: number;
+		bestGame: WrappedStoryGame | null;
+	} | null;
+	// Every game in order as W or L, with where the longest runs start.
+	form: { results: string; winStreakStart: number | null; lossStreakStart: number | null };
+	winStreakGames: WrappedStreakGame[];
+	lossStreakGames: WrappedStreakGame[];
+	// Games by number of tracked players on the side: index 0 = solo, 4 = five.
+	stackSizes: number[];
+	partner: {
+		winRateWithout: number | null;
+		topHero: { id: number; name: string; img: string; games: number } | null;
+		first: number;
+		last: number;
+		bestGame: WrappedStoryGame | null;
+	} | null;
+	// Every player in the ranking pool for each ranking metric, best first.
+	leaderboards: Partial<Record<WrappedRankingKey, WrappedLeaderboardEntry[]>>;
+	// Wins per UK day and per UK hour, matching daily and summary.hourly.
+	dailyWins: number[];
+	hourlyWins: number[];
 	busiestDay: { date: string; games: number; wins: number } | null;
 	bestMonth: { month: number; games: number; winRate: number } | null;
 	perGame: {
@@ -96,7 +154,14 @@ export type WrappedStory = {
 	// Most played hero in the player's most played position.
 	roleHero: { id: number; name: string; img: string; games: number } | null;
 	// Every hero played this year, in the order they were first picked.
-	heroPool: { id: number; name: string; img: string; games: number; firstPlayed: number }[];
+	heroPool: {
+		id: number;
+		name: string;
+		img: string;
+		games: number;
+		wins: number;
+		firstPlayed: number;
+	}[];
 	// Games per local (UK) calendar day, index 0 = 1 January.
 	daily: number[];
 	// Ranked #1 in the group for at least one metric: earns a foil card.
@@ -535,6 +600,36 @@ const calculateRankings = (metrics: Metrics, pool: Metrics[]): WrappedRanking[] 
 		];
 	});
 
+// The report's best game, found again in the player's rows to get its details.
+const findBestGame = (rows: WrappedRow[], player: WrappedPlayer) =>
+	player.bestGame ? (rows.find((row) => row.matchId === player.bestGame!.matchId) ?? null) : null;
+
+const calculateLeaderboards = (players: WrappedPlayer[], metricsByPlayer: Map<number, Metrics>) => {
+	const boards: WrappedStory['leaderboards'] = {};
+	for (const definition of rankingDefinitions) {
+		const entries = players
+			.map((player) => ({
+				player: player.player,
+				value: definition.pick(metricsByPlayer.get(player.player.id)!)
+			}))
+			.filter(
+				(entry): entry is { player: WrappedPlayerRef; value: number } => entry.value !== null
+			);
+		if (entries.length === 0) continue;
+		const values = entries.map((entry) => entry.value);
+		boards[definition.key] = entries
+			.map((entry) => ({
+				player: entry.player,
+				value: definition.format(entry.value),
+				rank: rankOf(entry.value, values),
+				raw: entry.value
+			}))
+			.sort((a, b) => b.raw - a.raw || a.player.username.localeCompare(b.player.username))
+			.map(({ player, value, rank }) => ({ player, value, rank }));
+	}
+	return boards;
+};
+
 const calculateBusiestDay = (rows: WrappedRow[]) => {
 	const days = new Map<string, { games: number; wins: number }>();
 	for (const row of rows) {
@@ -554,13 +649,16 @@ const calculateHeroPool = (rows: WrappedRow[]) => {
 	const heroes = new Map<number, WrappedStory['heroPool'][number]>();
 	for (const row of rows) {
 		const entry = heroes.get(row.heroId);
-		if (entry) entry.games += 1;
-		else
+		if (entry) {
+			entry.games += 1;
+			entry.wins += isWin(row) ? 1 : 0;
+		} else
 			heroes.set(row.heroId, {
 				id: row.heroId,
 				name: row.heroName,
 				img: row.heroImg,
 				games: 1,
+				wins: isWin(row) ? 1 : 0,
 				firstPlayed: row.startTime
 			});
 	}
@@ -583,12 +681,165 @@ const calculateDaily = (rows: WrappedRow[], year: number) => {
 	const start = Date.UTC(year, 0, 1);
 	const days = Math.round((Date.UTC(year + 1, 0, 1) - start) / 86400000);
 	const daily = Array(days).fill(0) as number[];
+	const dailyWins = Array(days).fill(0) as number[];
 	for (const row of rows) {
 		const [y, m, d] = getLocalParts(row.startTime).date.split('-').map(Number);
 		const index = Math.round((Date.UTC(y, m - 1, d) - start) / 86400000);
-		if (index >= 0 && index < days) daily[index] += 1;
+		if (index < 0 || index >= days) continue;
+		daily[index] += 1;
+		if (isWin(row)) dailyWins[index] += 1;
 	}
-	return daily;
+	return { daily, dailyWins };
+};
+
+const calculateHourlyWins = (rows: WrappedRow[]) => {
+	const hourly = Array(24).fill(0) as number[];
+	for (const row of rows) if (isWin(row)) hourly[getLocalParts(row.startTime).hour] += 1;
+	return hourly;
+};
+
+// Tracked teammates: other rows on the same side of the same match.
+const sideKey = (row: WrappedRow) => `${row.matchId}:${row.team}`;
+
+const toStoryGame = (row: WrappedRow, sides: Map<string, WrappedRow[]>): WrappedStoryGame => ({
+	...toGame(row),
+	gpm: row.gpm,
+	heroDamage: row.heroDamage,
+	with: (sides.get(sideKey(row)) ?? [])
+		.filter((other) => other.playerId !== row.playerId)
+		.map(toRef)
+});
+
+const bestByImpact = (rows: WrappedRow[]) =>
+	rows.reduce<WrappedRow | null>(
+		(best, row) =>
+			best === null ||
+			row.impact > best.impact ||
+			(row.impact === best.impact && row.startTime < best.startTime)
+				? row
+				: best,
+		null
+	);
+
+const longestWinRun = (rows: WrappedRow[]) => {
+	let best = 0;
+	let current = 0;
+	for (const row of rows) {
+		current = isWin(row) ? current + 1 : 0;
+		best = Math.max(best, current);
+	}
+	return best;
+};
+
+const calculateMainHero = (
+	rows: WrappedRow[],
+	heroId: number | undefined,
+	sides: Map<string, WrappedRow[]>
+): WrappedStory['mainHero'] => {
+	const games = rows.filter((row) => row.heroId === heroId);
+	if (heroId === undefined || games.length === 0) return null;
+	const monthly = Array(12).fill(0) as number[];
+	const monthlyWins = Array(12).fill(0) as number[];
+	const roles = new Map<number, number>();
+	for (const row of games) {
+		const month = Number(getLocalParts(row.startTime).date.slice(5, 7)) - 1;
+		monthly[month] += 1;
+		if (isWin(row)) monthlyWins[month] += 1;
+		roles.set(row.role, (roles.get(row.role) ?? 0) + 1);
+	}
+	const gpmValues = games
+		.map((row) => row.gpm)
+		.filter((value): value is number => (value ?? 0) > 0);
+	const best = bestByImpact(games);
+	return {
+		id: heroId,
+		kills: round(average(games.map((row) => row.kills))),
+		deaths: round(average(games.map((row) => row.deaths))),
+		assists: round(average(games.map((row) => row.assists))),
+		impact: round(average(games.map((row) => row.impact))),
+		gpm: gpmValues.length > 0 ? Math.round(average(gpmValues)) : null,
+		monthly,
+		monthlyWins,
+		firstPlayed: games[0].startTime,
+		role: [...roles.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null,
+		winStreak: longestWinRun(games),
+		bestGame: best ? toStoryGame(best, sides) : null
+	};
+};
+
+const toStreakGame = (row: WrappedRow): WrappedStreakGame => ({
+	matchId: row.matchId,
+	won: isWin(row),
+	hero: { id: row.heroId, name: row.heroName, img: row.heroImg },
+	kills: row.kills,
+	deaths: row.deaths,
+	assists: row.assists
+});
+
+// The streaks come from the report; find where each starts in the player's games.
+const calculateForm = (rows: WrappedRow[], player: WrappedPlayer) => {
+	const startOf = (streak: WrappedPlayer['winStreak']) => {
+		if (!streak) return null;
+		const index = rows.findIndex((row) => row.startTime === streak.start);
+		return index < 0 ? null : index;
+	};
+	const winStreakStart = startOf(player.winStreak);
+	const lossStreakStart = startOf(player.lossStreak);
+	return {
+		form: {
+			results: rows.map((row) => (isWin(row) ? 'W' : 'L')).join(''),
+			winStreakStart,
+			lossStreakStart
+		},
+		winStreakGames:
+			winStreakStart === null || !player.winStreak
+				? []
+				: rows.slice(winStreakStart, winStreakStart + player.winStreak.length).map(toStreakGame),
+		lossStreakGames:
+			lossStreakStart === null || !player.lossStreak
+				? []
+				: rows.slice(lossStreakStart, lossStreakStart + player.lossStreak.length).map(toStreakGame)
+	};
+};
+
+const calculateStackSizes = (rows: WrappedRow[], sides: Map<string, WrappedRow[]>) => {
+	const sizes = [0, 0, 0, 0, 0];
+	for (const row of rows) {
+		const size = Math.min(
+			5,
+			new Set((sides.get(sideKey(row)) ?? [row]).map((entry) => entry.playerId)).size
+		);
+		sizes[Math.max(1, size) - 1] += 1;
+	}
+	return sizes;
+};
+
+const calculatePartner = (
+	rows: WrappedRow[],
+	partnerId: number | undefined,
+	sides: Map<string, WrappedRow[]>
+): WrappedStory['partner'] => {
+	if (partnerId === undefined) return null;
+	const isTogether = (row: WrappedRow) =>
+		(sides.get(sideKey(row)) ?? []).some((other) => other.playerId === partnerId);
+	const together = rows.filter(isTogether);
+	if (together.length === 0) return null;
+	const apart = rows.filter((row) => !isTogether(row));
+	const heroes = new Map<number, NonNullable<NonNullable<WrappedStory['partner']>['topHero']>>();
+	for (const row of together) {
+		const entry = heroes.get(row.heroId);
+		if (entry) entry.games += 1;
+		else heroes.set(row.heroId, { id: row.heroId, name: row.heroName, img: row.heroImg, games: 1 });
+	}
+	const best = bestByImpact(together);
+	return {
+		winRateWithout:
+			apart.length > 0 ? round((apart.filter(isWin).length / apart.length) * 100) : null,
+		topHero: [...heroes.values()].sort((a, b) => b.games - a.games || a.id - b.id)[0] ?? null,
+		first: together[0].startTime,
+		last: together[together.length - 1].startTime,
+		bestGame: best ? toStoryGame(best, sides) : null
+	};
 };
 
 const calculateBestMonth = (rows: WrappedRow[]) => {
@@ -659,6 +910,14 @@ export const buildWrappedStories = ({
 		})
 	);
 
+	const leaderboards = calculateLeaderboards(poolPlayers, metricsByPlayer);
+	const sides = new Map<string, WrappedRow[]>();
+	for (const row of rows) {
+		const entries = sides.get(sideKey(row)) ?? [];
+		entries.push(row);
+		sides.set(sideKey(row), entries);
+	}
+
 	const stories: Record<number, WrappedStory> = {};
 	for (const player of report.players) {
 		const playerRows = (rowsByPlayer.get(player.player.id) ?? []).slice().sort(chronological);
@@ -689,18 +948,28 @@ export const buildWrappedStories = ({
 			.reduce((sum, row) => sum + row.duration, 0);
 
 		const rankings = percentiles ? calculateRankings(metrics, pool) : [];
+		const { daily, dailyWins } = calculateDaily(playerRows, report.year);
+		const bestGameRow = findBestGame(playerRows, player);
 		stories[player.player.id] = {
 			year: report.year,
 			isComplete: report.period.isComplete,
 			dataThrough: report.period.dataThrough,
 			groupGames: report.group.totals.games,
 			summary: player,
-			firstGame: toGame(playerRows[0]),
-			lastGame: toGame(playerRows[playerRows.length - 1]),
+			firstGame: toStoryGame(playerRows[0], sides),
+			lastGame: toStoryGame(playerRows[playerRows.length - 1], sides),
+			bestGame: bestGameRow ? toStoryGame(bestGameRow, sides) : null,
+			mainHero: calculateMainHero(playerRows, topHeroId, sides),
+			...calculateForm(playerRows, player),
+			stackSizes: calculateStackSizes(playerRows, sides),
+			partner: calculatePartner(playerRows, topPartnerId, sides),
+			leaderboards: percentiles ? leaderboards : {},
+			dailyWins,
+			hourlyWins: calculateHourlyWins(playerRows),
 			busiestDay: calculateBusiestDay(playerRows),
 			bestMonth: calculateBestMonth(playerRows),
 			heroPool: calculateHeroPool(playerRows),
-			daily: calculateDaily(playerRows, report.year),
+			daily,
 			perGame: {
 				kills: round(metrics.kills),
 				deaths: round(metrics.deaths),

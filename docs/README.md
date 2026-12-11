@@ -21,28 +21,29 @@ Baseline reviewed against the working tree on **21 October 2026**, including exi
 
 ## Route inventory
 
-| Route                               | Behavior                                           | Guide          |
-| ----------------------------------- | -------------------------------------------------- | -------------- |
-| `/`                                 | Group dashboard and current-player overview        | Dashboards     |
-| `/matches`                          | Stored match explorer                              | Matches        |
-| `/match/[id]`                       | STRATZ match analysis                              | Matches        |
-| `/player/[id]`                      | Tracked person's profile                           | Players        |
-| `/stats`                            | Filtered group analytics and stack chemistry       | Dashboards     |
-| `/comparison`                       | Selected players side by side                      | Dashboards     |
-| `/heroes`                           | Hero summaries and ownership                       | Rankings       |
-| `/heroes/[id]`                      | Hero detail, rankings, records and history         | Rankings       |
-| `/heroes/mmr`                       | Experimental role-based MMR table                  | Rankings       |
-| `/heroes/diagnostics`               | Hero-score analysis and configuration comparison   | Rankings       |
-| `/roles`                            | Monthly position rankings                          | Rankings       |
-| `/records`                          | Group record boards                                | Records        |
-| `/stack-analysis`                   | Select players, roles and heroes for a draft       | Stack analysis |
-| `/wrapped`                          | Redirect to the current year's Wrapped             | Wrapped        |
-| `/wrapped/[year]`                   | Group and personal annual recap (`?player=`)       | Wrapped        |
-| `/wrapped/[year]/[player]`          | Full-screen personal Wrapped story                 | Wrapped        |
-| `/wrapped/[year]/[player]/card.png` | Wrapped share card (link preview image)            | Wrapped        |
-| `/2024-shareholder-report`          | Historical report with group and personal sections | Dashboards     |
-| `/about`                            | Product explanation                                | Dashboards     |
-| `/leaderboard`                      | Under-development placeholder                      | Dashboards     |
+| Route                                  | Behavior                                           | Guide          |
+| -------------------------------------- | -------------------------------------------------- | -------------- |
+| `/`                                    | Group dashboard and current-player overview        | Dashboards     |
+| `/matches`                             | Stored match explorer                              | Matches        |
+| `/match/[id]`                          | STRATZ match analysis                              | Matches        |
+| `/player/[id]`                         | Tracked person's profile                           | Players        |
+| `/stats`                               | Filtered group analytics and stack chemistry       | Dashboards     |
+| `/comparison`                          | Selected players side by side                      | Dashboards     |
+| `/heroes`                              | Hero summaries and ownership                       | Rankings       |
+| `/heroes/[id]`                         | Hero detail, rankings, records and history         | Rankings       |
+| `/heroes/mmr`                          | Experimental role-based MMR table                  | Rankings       |
+| `/heroes/diagnostics`                  | Hero-score analysis and configuration comparison   | Rankings       |
+| `/roles`                               | Monthly position rankings                          | Rankings       |
+| `/records`                             | Group record boards                                | Records        |
+| `/stack-analysis`                      | Select players, roles and heroes for a draft       | Stack analysis |
+| `/wrapped`                             | Redirect to the current year's Wrapped             | Wrapped        |
+| `/wrapped/[year]`                      | Group and personal annual recap (`?player=`)       | Wrapped        |
+| `/wrapped/[year]/[player]`             | Full-screen personal Wrapped story                 | Wrapped        |
+| `/wrapped/[year]/[player]/card.png`    | Wrapped share card (link preview image)            | Wrapped        |
+| `/wrapped/[year]/[player]/summary.png` | Wrapped summary card to download or share          | Wrapped        |
+| `/2024-shareholder-report`             | Historical report with group and personal sections | Dashboards     |
+| `/about`                               | Product explanation                                | Dashboards     |
+| `/leaderboard`                         | Under-development placeholder                      | Dashboards     |
 
 ## Maintaining this reference
 

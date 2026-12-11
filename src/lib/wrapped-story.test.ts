@@ -175,3 +175,58 @@ test('the role hero is the most played hero in the top position', () => {
 	assert.equal(stories[1].roleHero?.name, 'Lina');
 	assert.equal(stories[1].roleHero?.games, 2);
 });
+
+test('stories carry win/loss by day, hour and hero, and full leaderboards', () => {
+	const rows: WrappedRow[] = [];
+	for (let match = 1; match <= 12; match += 1) {
+		const won = match % 3 !== 0;
+		rows.push(row(match, { kills: 10, team: won ? 'radiant' : 'dire' }));
+		rows.push(
+			row(match, { playerId: 2, username: 'Bravo', kills: 2, team: won ? 'radiant' : 'dire' })
+		);
+	}
+	const { stories } = build(rows);
+	const alpha = stories[1];
+	assert.equal(
+		alpha.dailyWins.reduce((sum, value) => sum + value, 0),
+		8
+	);
+	assert.equal(alpha.dailyWins[1], 1);
+	assert.equal(alpha.dailyWins[3], 0);
+	assert.equal(
+		alpha.hourlyWins.reduce((sum, value) => sum + value, 0),
+		8
+	);
+	assert.deepEqual(
+		alpha.heroPool.map((hero) => [hero.games, hero.wins]),
+		[[12, 8]]
+	);
+	assert.deepEqual(
+		alpha.leaderboards.kills?.map((entry) => [entry.player.username, entry.rank]),
+		[
+			['Alpha', 1],
+			['Bravo', 2]
+		]
+	);
+	// Alpha and Bravo share every side, so every game is a duo.
+	assert.deepEqual(alpha.stackSizes, [0, 12, 0, 0, 0]);
+	assert.equal(alpha.firstGame.with[0]?.username, 'Bravo');
+	assert.equal(alpha.partner?.winRateWithout, null);
+});
+
+test('form marks where the longest runs start and lists their games', () => {
+	const results = 'WLLLWWWWL';
+	const rows = [...results].map((result, index) =>
+		row(index + 1, { team: result === 'W' ? 'radiant' : 'dire' })
+	);
+	const { stories } = build(rows);
+	const alpha = stories[1];
+	assert.equal(alpha.form.results, results);
+	assert.equal(alpha.form.winStreakStart, 4);
+	assert.equal(alpha.form.lossStreakStart, 1);
+	assert.equal(alpha.winStreakGames.length, 4);
+	assert.ok(alpha.winStreakGames.every((game) => game.won));
+	assert.equal(alpha.lossStreakGames.length, 3);
+	assert.equal(alpha.mainHero?.winStreak, 4);
+	assert.equal(alpha.mainHero?.monthly[0], 9);
+});

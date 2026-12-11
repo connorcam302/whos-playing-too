@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { getHeroIcon, getHeroSlug } from '$lib/hero-assets';
+	import { formatDayMonth } from '../format';
+	import HoverTip from './HoverTip.svelte';
+	import WinLoss from './WinLoss.svelte';
 
 	type Props = {
 		heroes: { id: number; name: string; img: string }[];
-		played: { id: number; games: number }[];
+		played: { id: number; games: number; wins: number; firstPlayed: number }[];
 	};
 
 	let { heroes, played }: Props = $props();
 
 	let order = $derived(new Map(played.map((hero, index) => [hero.id, index])));
+	let byId = $derived(new Map(played.map((hero) => [hero.id, hero])));
 	let tiles = $derived(
 		heroes
 			.map((hero) => ({ ...hero, slug: getHeroSlug(hero.img) }))
@@ -19,20 +23,33 @@
 	let step = $derived(Math.min(40, 2500 / Math.max(1, played.length)));
 </script>
 
+<HoverTip>
 <ul class="mosaic grid gap-1" aria-label="Heroes played this year">
-	{#each tiles as hero (hero.id)}
+	{#each tiles as hero, index (hero.id)}
 		{@const position = order.get(hero.id)}
 		<li
 			class="tile relative aspect-square overflow-hidden rounded-sm {position === undefined
 				? 'unplayed'
 				: 'played'}"
 			style:--delay="{(position ?? 0) * step + 300}ms"
-			title={hero.name}
+			data-tip={index}
 		>
 			<img src={getHeroIcon(hero.slug!)} alt={position === undefined ? '' : hero.name} class="h-full w-full" loading="lazy" />
 		</li>
 	{/each}
 </ul>
+	{#snippet tip(index: number)}
+		{@const hero = tiles[index]}
+		{@const stats = byId.get(hero.id)}
+		<p class="font-semibold text-white">{hero.name}</p>
+		{#if stats}
+			<WinLoss games={stats.games} wins={stats.wins} />
+			<p class="text-zinc-400">First picked {formatDayMonth(stats.firstPlayed)}</p>
+		{:else}
+			<p class="text-zinc-400">Not played this year</p>
+		{/if}
+	{/snippet}
+</HoverTip>
 
 <style>
 	.mosaic {
