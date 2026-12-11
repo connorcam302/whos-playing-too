@@ -85,6 +85,12 @@ export type WrappedStory = {
 	previous: { games: number; winRate: number; avgImpact: number } | null;
 	rankings: WrappedRanking[];
 	archetype: WrappedArchetype;
+	// Every hero played this year, in the order they were first picked.
+	heroPool: { id: number; name: string; img: string; games: number; firstPlayed: number }[];
+	// Games per local (UK) calendar day, index 0 = 1 January.
+	daily: number[];
+	// Ranked #1 in the group for at least one metric: earns a foil card.
+	foil: WrappedRankingKey[];
 };
 
 type Metrics = {
@@ -453,6 +459,35 @@ const calculateBusiestDay = (rows: WrappedRow[]) => {
 	return best && best[1].games > 1 ? { date: best[0], ...best[1] } : null;
 };
 
+const calculateHeroPool = (rows: WrappedRow[]) => {
+	const heroes = new Map<number, WrappedStory['heroPool'][number]>();
+	for (const row of rows) {
+		const entry = heroes.get(row.heroId);
+		if (entry) entry.games += 1;
+		else
+			heroes.set(row.heroId, {
+				id: row.heroId,
+				name: row.heroName,
+				img: row.heroImg,
+				games: 1,
+				firstPlayed: row.startTime
+			});
+	}
+	return [...heroes.values()];
+};
+
+const calculateDaily = (rows: WrappedRow[], year: number) => {
+	const start = Date.UTC(year, 0, 1);
+	const days = Math.round((Date.UTC(year + 1, 0, 1) - start) / 86400000);
+	const daily = Array(days).fill(0) as number[];
+	for (const row of rows) {
+		const [y, m, d] = getLocalParts(row.startTime).date.split('-').map(Number);
+		const index = Math.round((Date.UTC(y, m - 1, d) - start) / 86400000);
+		if (index >= 0 && index < days) daily[index] += 1;
+	}
+	return daily;
+};
+
 const calculateBestMonth = (rows: WrappedRow[]) => {
 	const months = Array.from({ length: 12 }, () => ({ games: 0, wins: 0 }));
 	for (const row of rows) {
@@ -556,6 +591,7 @@ export const buildWrappedStories = ({
 			.filter((row) => partnerSides.has(`${row.matchId}:${row.team}`))
 			.reduce((sum, row) => sum + row.duration, 0);
 
+		const rankings = percentiles ? calculateRankings(metrics, pool) : [];
 		stories[player.player.id] = {
 			year: report.year,
 			isComplete: report.period.isComplete,
@@ -566,6 +602,8 @@ export const buildWrappedStories = ({
 			lastGame: toGame(playerRows[playerRows.length - 1]),
 			busiestDay: calculateBusiestDay(playerRows),
 			bestMonth: calculateBestMonth(playerRows),
+			heroPool: calculateHeroPool(playerRows),
+			daily: calculateDaily(playerRows, report.year),
 			perGame: {
 				kills: round(metrics.kills),
 				deaths: round(metrics.deaths),
@@ -587,7 +625,10 @@ export const buildWrappedStories = ({
 							avgImpact: round(average(previous.map((row) => row.impact)))
 						}
 					: null,
-			rankings: percentiles ? calculateRankings(metrics, pool) : [],
+			rankings,
+			foil: rankings
+				.filter((ranking) => ranking.rank === 1 && ranking.key !== 'deaths')
+				.map((ranking) => ranking.key),
 			archetype
 		};
 	}

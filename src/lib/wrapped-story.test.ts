@@ -106,3 +106,40 @@ test('players under the pool threshold are cameos without rankings', () => {
 	assert.equal(stories[1].busiestDay, null);
 	assert.equal(stories[1].bestMonth, null);
 });
+
+test('hero pool is in first-play order and daily counts use UK days', () => {
+	const rows = [
+		row(3, { heroId: 2, heroName: 'Lina' }),
+		row(1),
+		row(2),
+		// 23:30 UTC on 1 July is 00:30 on 2 July in London.
+		row(4, { startTime: Date.UTC(2026, 6, 1, 23, 30) / 1000 })
+	];
+	const { stories } = build(rows);
+	const alpha = stories[1];
+	assert.deepEqual(
+		alpha.heroPool.map((hero) => [hero.name, hero.games]),
+		[
+			['Axe', 3],
+			['Lina', 1]
+		]
+	);
+	assert.equal(alpha.daily.length, 365);
+	assert.equal(alpha.daily[1], 1);
+	assert.equal(alpha.daily[182], 1);
+	assert.equal(
+		alpha.daily.reduce((sum, value) => sum + value, 0),
+		4
+	);
+});
+
+test('foil cards go to players ranked first, never for deaths', () => {
+	const rows: WrappedRow[] = [];
+	for (let match = 1; match <= 12; match += 1) {
+		rows.push(row(match, { kills: 10, deaths: 1 }));
+		rows.push(row(match, { playerId: 2, username: 'Bravo', kills: 2, deaths: 9 }));
+	}
+	const { stories } = build(rows);
+	assert.ok(stories[1].foil.includes('kills'));
+	assert.ok(!stories[2].foil.includes('deaths'));
+});

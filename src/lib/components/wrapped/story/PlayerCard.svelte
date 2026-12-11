@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { getHeroCrop, getHeroSlug } from '$lib/hero-assets';
 	import type { WrappedStory } from '$lib/wrapped-story';
+	import { prefersReducedMotion } from './motion';
 
 	type Props = {
 		story: WrappedStory;
@@ -11,6 +14,35 @@
 
 	let player = $derived(story.summary.player);
 	let topHero = $derived(story.summary.topHeroes[0]);
+	let topHeroSlug = $derived(getHeroSlug(topHero?.img));
+	let foil = $derived(story.foil.length > 0);
+	let foilLabel = $derived(
+		story.rankings.find((ranking) => ranking.key === story.foil[0])?.label.toLowerCase() ?? ''
+	);
+
+	// Foil sheen follows the pointer, or the phone's tilt where the browser
+	// reports it without a permission prompt.
+	let pointer = $state({ x: 50, y: 50 });
+	const track = (event: PointerEvent) => {
+		const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+		pointer = {
+			x: ((event.clientX - bounds.left) / bounds.width) * 100,
+			y: ((event.clientY - bounds.top) / bounds.height) * 100
+		};
+	};
+
+	onMount(() => {
+		if ($prefersReducedMotion) return;
+		const tilt = (event: DeviceOrientationEvent) => {
+			if (event.gamma === null || event.beta === null) return;
+			pointer = {
+				x: Math.max(0, Math.min(100, 50 + event.gamma * 1.5)),
+				y: Math.max(0, Math.min(100, 50 + (event.beta - 45) * 1.5))
+			};
+		};
+		window.addEventListener('deviceorientation', tilt);
+		return () => window.removeEventListener('deviceorientation', tilt);
+	});
 </script>
 
 <button
@@ -18,6 +50,10 @@
 	class="card-scene mx-auto block aspect-[5/7] w-64 outline-none focus-visible:ring-4 focus-visible:ring-[var(--accent)] md:w-72"
 	aria-pressed={flipped}
 	aria-label={flipped ? `${player.username}: ${story.archetype.name}` : 'Flip your player card'}
+	onpointermove={track}
+	onpointerleave={() => (pointer = { x: 50, y: 50 })}
+	style:--mx="{pointer.x}%"
+	style:--my="{pointer.y}%"
 	onclick={(event) => {
 		event.stopPropagation();
 		onflip();
@@ -48,7 +84,9 @@
 			class="card-face card-front absolute inset-0 flex flex-col overflow-hidden rounded-2xl border-2 border-[var(--accent)] bg-zinc-950 text-left"
 		>
 			<div class="relative h-[42%] shrink-0">
-				{#if topHero}
+				{#if topHeroSlug}
+					<img src={getHeroCrop(topHeroSlug)} alt="" class="h-full w-full object-cover object-top" />
+				{:else if topHero}
 					<img src={topHero.img} alt="" class="h-full w-full object-cover" />
 				{/if}
 				<div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent"></div>
@@ -61,6 +99,12 @@
 					class="absolute top-2 right-3 font-display text-xs font-black tracking-[0.3em] text-white/80"
 					>{story.year}</span
 				>
+				{#if foil}
+					<span
+						class="absolute top-2 left-3 rounded-full bg-white/90 px-2 py-0.5 font-display text-[9px] font-black tracking-widest text-zinc-950 uppercase"
+						>Foil · #1 {foilLabel}</span
+					>
+				{/if}
 			</div>
 			<div class="flex flex-1 flex-col gap-1.5 px-4 pt-2 pb-4">
 				<span class="font-display text-xs font-semibold tracking-wide text-zinc-400 uppercase"
@@ -90,6 +134,10 @@
 					</span>
 				</div>
 			</div>
+			{#if foil}
+				<div class="foil pointer-events-none absolute inset-0 rounded-2xl" aria-hidden="true"></div>
+				<div class="glare pointer-events-none absolute inset-0 rounded-2xl" aria-hidden="true"></div>
+			{/if}
 		</div>
 	</div>
 </button>
@@ -120,8 +168,36 @@
 	.card-front {
 		transform: rotateY(180deg);
 	}
+	.foil {
+		background: linear-gradient(
+			115deg,
+			transparent 20%,
+			rgba(255, 0, 170, 0.5) 32%,
+			rgba(255, 200, 0, 0.5) 40%,
+			rgba(0, 255, 170, 0.5) 48%,
+			rgba(0, 170, 255, 0.5) 56%,
+			rgba(170, 0, 255, 0.5) 64%,
+			transparent 76%
+		);
+		background-size: 250% 250%;
+		background-position: var(--mx) var(--my);
+		mix-blend-mode: color-dodge;
+		opacity: 0.55;
+		transition: background-position 120ms linear;
+	}
+	.glare {
+		background: radial-gradient(
+			circle at var(--mx) var(--my),
+			rgba(255, 255, 255, 0.35),
+			transparent 45%
+		);
+		mix-blend-mode: overlay;
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.card-inner {
+			transition: none;
+		}
+		.foil {
 			transition: none;
 		}
 	}

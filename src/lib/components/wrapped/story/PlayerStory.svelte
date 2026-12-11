@@ -9,12 +9,20 @@
 	import StorySlide from './StorySlide.svelte';
 	import CountUp from './CountUp.svelte';
 	import PlayerCard from './PlayerCard.svelte';
+	import HeroRender from './HeroRender.svelte';
+	import HeroMosaic from './HeroMosaic.svelte';
+	import HeroTicker from './HeroTicker.svelte';
+	import YearHeatmap from './YearHeatmap.svelte';
+	import Sparks from './Sparks.svelte';
+	import { getHeroRender, getHeroSlug } from '$lib/hero-assets';
+	import { heroColours } from '$lib/data/heroColours';
 
 	type Props = {
 		story: WrappedStory;
+		heroes: { id: number; name: string; img: string }[];
 	};
 
-	let { story }: Props = $props();
+	let { story, heroes }: Props = $props();
 
 	const accents = {
 		sky: '#0ea5e9',
@@ -25,7 +33,13 @@
 		rose: '#fb7185'
 	};
 
+	// Hero slides take their glow from the hero's own colours.
+	const heroAccent = (img: string | null | undefined, fallback: string) =>
+		heroColours[getHeroSlug(img) ?? ''] ?? fallback;
+	const slugOf = (img: string | null | undefined) => getHeroSlug(img);
+
 	let index = $state(0);
+	let flips = $state(0);
 	let flipped = $state(false);
 	let copied = $state(false);
 
@@ -99,6 +113,9 @@
 		kicker: string;
 		label: string;
 		backdrop?: string | null;
+		wide?: boolean;
+		poster?: string | null;
+		background?: Snippet;
 		content: Snippet;
 	};
 
@@ -109,12 +126,12 @@
 				accent: accents.sky,
 				kicker: `Wrapped ${story.year}`,
 				label: `${name}, this was your ${story.year}`,
-				backdrop: topHero?.img,
+				background: introBackground,
 				content: intro
 			},
 			{
 				id: 'first-game',
-				accent: accents.cornflower,
+				accent: heroAccent(story.firstGame.hero.img, accents.cornflower),
 				kicker: 'Where it began',
 				label: `Your first game was on ${shortDate(story.firstGame.startTime)}`,
 				backdrop: story.firstGame.hero.img,
@@ -143,18 +160,30 @@
 			},
 			topHero && {
 				id: 'main',
-				accent: accents.amber,
+				accent: heroAccent(topHero.img, accents.amber),
 				kicker: 'Your main',
 				label: `Your most played hero was ${topHero.name}`,
 				backdrop: topHero.img,
+				wide: true,
+				poster: slugOf(topHero.img),
 				content: main
 			},
+			story.heroPool.length > 0 &&
+				heroes.length > 0 && {
+					id: 'pool',
+					accent: accents.purple,
+					kicker: 'Your hero pool',
+					label: `You played ${story.heroPool.length} different heroes`,
+					content: pool
+				},
 			bestHero && {
 				id: 'best-hero',
-				accent: accents.cornflower,
+				accent: heroAccent(bestHero.img, accents.cornflower),
 				kicker: 'But where you actually won',
 				label: `Your best hero was ${bestHero.name}`,
 				backdrop: bestHero.img,
+				wide: true,
+				poster: slugOf(bestHero.img),
 				content: bestHeroSlide
 			},
 			topRole && {
@@ -180,10 +209,12 @@
 			},
 			summary.bestGame && {
 				id: 'best-game',
-				accent: accents.amber,
+				accent: heroAccent(summary.bestGame.hero.img, accents.amber),
 				kicker: 'Game of your year',
 				label: `Your best game: ${summary.bestGame.impact} impact`,
 				backdrop: summary.bestGame.hero.img,
+				wide: true,
+				poster: slugOf(summary.bestGame.hero.img),
 				content: bestGame
 			},
 			(summary.winStreak || summary.lossStreak) && {
@@ -202,14 +233,14 @@
 			},
 			{
 				id: 'card',
-				accent: accents.purple,
+				accent: heroAccent(topHero?.img, accents.purple),
 				kicker: 'Your player card',
 				label: flipped ? `You are ${story.archetype.name}` : 'Flip your player card',
 				content: card
 			},
 			{
 				id: 'outro',
-				accent: accents.sky,
+				accent: heroAccent(topHero?.img, accents.sky),
 				kicker: 'That’s a wrap',
 				label: 'Share your Wrapped',
 				backdrop: topHero?.img,
@@ -219,6 +250,12 @@
 	);
 
 	let current = $derived(slides[Math.min(index, slides.length - 1)]);
+
+	// Warm the browser cache with the next hero render so it appears instantly.
+	$effect(() => {
+		const next = slides[index + 1];
+		if (next?.poster) new Image().src = getHeroRender(next.poster).poster;
+	});
 </script>
 
 <svelte:head>
@@ -240,6 +277,19 @@
 
 {#snippet lead(text: string, delay = 260)}
 	<p class="reveal max-w-xl text-lg text-zinc-300 md:text-xl" style="--delay: {delay}ms">{text}</p>
+{/snippet}
+
+{#snippet introBackground()}
+	<HeroTicker heroes={story.heroPool.slice().sort((a, b) => b.games - a.games).slice(0, 24)} />
+{/snippet}
+
+{#snippet heroStage(img: string, name: string)}
+	{@const slug = slugOf(img)}
+	{#if slug}
+		<HeroRender {slug} alt={name} class="reveal mx-auto w-[70vw] max-w-[28rem] md:w-full" />
+	{:else}
+		<img src={img} alt={name} class="reveal w-full max-w-md rounded-2xl ring-2 ring-[var(--accent)]" />
+	{/if}
 {/snippet}
 
 {#snippet intro()}
@@ -290,10 +340,11 @@
 
 {#snippet volume()}
 	<p
-		class="reveal font-display text-8xl leading-none font-black text-[var(--accent)] md:text-[10rem]"
+		class="reveal relative w-fit font-display text-8xl leading-none font-black text-[var(--accent)] md:text-[10rem]"
 		style="--delay: 100ms"
 	>
 		<CountUp value={totals.games} />
+		{#if summary.activityRank === 1}<Sparks />{/if}
 	</p>
 	{@render headline('games played', 220)}
 	{@render lead(
@@ -312,16 +363,8 @@
 	{#if summary.busiestMonth !== null}
 		{@render headline(`${monthNames[summary.busiestMonth]} was your month`)}
 		{@render lead(`${summary.monthly[summary.busiestMonth]} games in ${monthNames[summary.busiestMonth]} alone.`)}
-		<div class="reveal grid h-32 grid-cols-12 items-end gap-1.5" style="--delay: 380ms" aria-hidden="true">
-			{#each summary.monthly as value, month}
-				<div class="flex h-full flex-col justify-end gap-1">
-					<div
-						class="w-full rounded-t {month === summary.busiestMonth ? 'bg-[var(--accent)]' : 'bg-white/20'}"
-						style:height="{(value / Math.max(1, ...summary.monthly)) * 100}%"
-					></div>
-					<span class="text-center text-[10px] text-zinc-500">{monthNames[month].slice(0, 1)}</span>
-				</div>
-			{/each}
+		<div class="reveal" style="--delay: 380ms">
+			<YearHeatmap year={story.year} daily={story.daily} dataThrough={story.dataThrough} />
 		</div>
 		{#if story.busiestDay}
 			<p class="reveal text-base text-zinc-300" style="--delay: 520ms">
@@ -362,46 +405,67 @@
 
 {#snippet main()}
 	{#if topHero}
-		<img
-			src={topHero.img}
-			alt=""
-			class="reveal w-full max-w-md rounded-2xl ring-2 ring-[var(--accent)]"
-			style="--delay: 60ms"
-		/>
-		{@render headline(topHero.name)}
-		{@render lead(
-			`${topHero.games} games and ${story.topHeroHours} hours together. You won ${topHero.winRate}% of them.`
-		)}
-		{#if summary.topHeroes.length > 1}
-			<div class="reveal flex flex-wrap items-center gap-2" style="--delay: 420ms">
-				<span class="text-sm text-zinc-400">Also on rotation:</span>
-				{#each summary.topHeroes.slice(1, 5) as hero (hero.id)}
-					<span class="flex items-center gap-1.5 rounded-lg bg-black/40 py-1 pr-2 pl-1 text-sm">
-						<img src={hero.img} alt="" class="h-6 w-10 rounded object-cover" />
-						{hero.name}
-					</span>
-				{/each}
+		<div class="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-10">
+			<div class="order-2 flex flex-col gap-5 md:order-1">
+				{@render headline(topHero.name)}
+				{@render lead(
+					`${topHero.games} games and ${story.topHeroHours} hours together. You won ${topHero.winRate}% of them.`
+				)}
+				{#if summary.topHeroes.length > 1}
+					<div class="reveal flex flex-wrap items-center gap-2" style="--delay: 420ms">
+						<span class="text-sm text-zinc-400">Also on rotation:</span>
+						{#each summary.topHeroes.slice(1, 5) as hero (hero.id)}
+							<span class="flex items-center gap-1.5 rounded-lg bg-black/40 py-1 pr-2 pl-1 text-sm">
+								<img src={hero.img} alt="" class="h-6 w-10 rounded object-cover" />
+								{hero.name}
+							</span>
+						{/each}
+					</div>
+				{/if}
 			</div>
-		{/if}
-		<p class="reveal text-sm text-zinc-500" style="--delay: 520ms">
-			{totals.heroesPlayed} different heroes in total.
+			<div class="order-1 md:order-2">{@render heroStage(topHero.img, topHero.name)}</div>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet pool()}
+	{@const newest = story.heroPool[story.heroPool.length - 1]}
+	<div class="flex flex-wrap items-end gap-x-4 gap-y-1">
+		<p class="reveal font-display text-7xl leading-none font-black text-[var(--accent)] md:text-8xl" style="--delay: 80ms">
+			<CountUp value={story.heroPool.length} />
+		</p>
+		<p class="reveal pb-2 font-display text-2xl font-black text-zinc-500 uppercase md:text-3xl" style="--delay: 140ms">
+			of {heroes.length} heroes
+		</p>
+	</div>
+	<div class="reveal" style="--delay: 200ms">
+		<HeroMosaic {heroes} played={story.heroPool} />
+	</div>
+	{#if newest && story.heroPool.length > 1}
+		<p class="reveal text-sm text-zinc-300" style="--delay: 320ms">
+			Hero number {story.heroPool.length}: <strong class="text-white">{newest.name}</strong>, first
+			picked on {shortDate(newest.firstPlayed)}.
+			{#if heroes.length - story.heroPool.length > 0}
+				{heroes.length - story.heroPool.length} still to try.
+			{:else}
+				You played every hero. Respect.
+			{/if}
 		</p>
 	{/if}
 {/snippet}
 
 {#snippet bestHeroSlide()}
 	{#if bestHero}
-		<img
-			src={bestHero.img}
-			alt=""
-			class="reveal w-full max-w-sm rounded-2xl ring-2 ring-[var(--accent)]"
-			style="--delay: 60ms"
-		/>
-		{@render headline(bestHero.name)}
-		<p class="reveal font-display text-6xl font-black text-[var(--accent)]" style="--delay: 260ms">
-			<CountUp value={bestHero.winRate} decimals={1} suffix="%" />
-		</p>
-		{@render lead(`won across ${bestHero.games} games. Maybe play it more?`, 360)}
+		<div class="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-10">
+			<div class="order-2 flex flex-col gap-5 md:order-1">
+				{@render headline(bestHero.name)}
+				<p class="reveal font-display text-6xl font-black text-[var(--accent)]" style="--delay: 260ms">
+					<CountUp value={bestHero.winRate} decimals={1} suffix="%" />
+				</p>
+				{@render lead(`won across ${bestHero.games} games. Maybe play it more?`, 360)}
+			</div>
+			<div class="order-1 md:order-2">{@render heroStage(bestHero.img, bestHero.name)}</div>
+		</div>
 	{/if}
 {/snippet}
 
@@ -452,6 +516,9 @@
 {/snippet}
 
 {#snippet rankings()}
+	{#if bestRanking?.rank === 1}
+		<div class="relative h-0 w-40"><Sparks /></div>
+	{/if}
 	{#if bestRanking}
 		{@render headline(
 			bestRanking.rank === 1
@@ -481,42 +548,52 @@
 
 {#snippet bestGame()}
 	{#if summary.bestGame}
-		<p class="reveal font-display text-8xl leading-none font-black text-[var(--accent)] md:text-[9rem]" style="--delay: 80ms">
-			<CountUp value={summary.bestGame.impact} />
-		</p>
-		{@render headline('impact. Your best game.', 200)}
-		<a
-			href="/match/{summary.bestGame.matchId}"
-			class="reveal flex flex-wrap items-center gap-4 rounded-2xl border border-white/10 bg-black/40 p-3 backdrop-blur hover:border-[var(--accent)]"
-			style="--delay: 360ms"
-		>
-			<img src={summary.bestGame.hero.img} alt="" class="h-16 w-28 rounded-xl object-cover" />
-			<span class="flex flex-col">
-				<span class="font-display text-lg font-bold">{summary.bestGame.hero.name}</span>
-				<span class="text-sm text-zinc-400">
-					{shortDate(summary.bestGame.startTime)} · {duration(summary.bestGame.duration)} ·
-					{summary.bestGame.kills}/{summary.bestGame.deaths}/{summary.bestGame.assists}
-				</span>
-			</span>
-			<span
-				class="rounded px-2 py-1 text-xs font-bold {summary.bestGame.won
-					? 'bg-green-500/20 text-green-400'
-					: 'bg-red-500/20 text-red-400'}">{summary.bestGame.won ? 'Won' : 'Lost'}</span
-			>
-			<span class="ml-auto flex items-center gap-1 text-sm text-[var(--accent)]">Open match <ArrowUpRight class="h-4 w-4" /></span>
-		</a>
-		{#if summary.worstGame}
-			<p class="reveal text-sm text-zinc-500" style="--delay: 480ms">
-				And the one we don’t mention: {summary.worstGame.hero.name}, {summary.worstGame.impact} impact, {shortDate(summary.worstGame.startTime)}.
-			</p>
-		{/if}
+		<div class="grid items-center gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-10">
+			<div class="order-2 flex flex-col gap-5 md:order-1">
+				<p class="reveal font-display text-8xl leading-none font-black text-[var(--accent)] md:text-[9rem]" style="--delay: 80ms">
+					<CountUp value={summary.bestGame.impact} />
+				</p>
+				{@render headline('impact. Your best game.', 200)}
+				<a
+					href="/match/{summary.bestGame.matchId}"
+					class="reveal flex flex-wrap items-center gap-4 rounded-2xl border border-white/10 bg-black/40 p-3 backdrop-blur hover:border-[var(--accent)]"
+					style="--delay: 360ms"
+				>
+					<span class="flex flex-col">
+						<span class="font-display text-lg font-bold">{summary.bestGame.hero.name}</span>
+						<span class="text-sm text-zinc-400">
+							{shortDate(summary.bestGame.startTime)} · {duration(summary.bestGame.duration)} ·
+							{summary.bestGame.kills}/{summary.bestGame.deaths}/{summary.bestGame.assists}
+						</span>
+					</span>
+					<span
+						class="rounded px-2 py-1 text-xs font-bold {summary.bestGame.won
+							? 'bg-green-500/20 text-green-400'
+							: 'bg-red-500/20 text-red-400'}">{summary.bestGame.won ? 'Won' : 'Lost'}</span
+					>
+					<span class="ml-auto flex items-center gap-1 text-sm text-[var(--accent)]"
+						>Open match <ArrowUpRight class="h-4 w-4" /></span
+					>
+				</a>
+				{#if summary.worstGame}
+					<p class="reveal text-sm text-zinc-500" style="--delay: 480ms">
+						And the one we don’t mention: {summary.worstGame.hero.name}, {summary.worstGame.impact} impact,
+						{shortDate(summary.worstGame.startTime)}.
+					</p>
+				{/if}
+			</div>
+			<div class="order-1 md:order-2">
+				{@render heroStage(summary.bestGame.hero.img, summary.bestGame.hero.name)}
+			</div>
+		</div>
 	{/if}
 {/snippet}
 
 {#snippet streaks()}
 	{#if summary.winStreak}
-		<p class="reveal font-display text-8xl leading-none font-black text-green-400 md:text-[9rem]" style="--delay: 80ms">
+		<p class="reveal relative w-fit font-display text-8xl leading-none font-black text-green-400 md:text-[9rem]" style="--delay: 80ms">
 			<CountUp value={summary.winStreak.length} />
+			{#if summary.winStreak.length >= 5}<Sparks />{/if}
 		</p>
 		{@render headline('wins in a row', 200)}
 		{@render lead(
@@ -534,9 +611,18 @@
 
 {#snippet people()}
 	{#if partner}
-		<div class="reveal flex items-center" style="--delay: 60ms">
-			<img src={summary.player.image} alt="" class="h-20 w-20 rounded-xl ring-4 ring-[#0b0d11]" />
-			<img src={partner.player.image} alt="" class="-ml-4 h-20 w-20 rounded-xl ring-4 ring-[var(--accent)]" />
+		<div class="reveal flex items-center gap-3" style="--delay: 60ms">
+			<img
+				src={summary.player.image}
+				alt=""
+				class="h-24 w-24 rotate-[-4deg] rounded-2xl ring-4 ring-white/80 md:h-32 md:w-32"
+			/>
+			<span class="font-display text-4xl font-black text-[var(--accent)]" aria-hidden="true">+</span>
+			<img
+				src={partner.player.image}
+				alt=""
+				class="h-24 w-24 rotate-[4deg] rounded-2xl ring-4 ring-[var(--accent)] shadow-[0_0_40px_var(--accent)] md:h-32 md:w-32"
+			/>
 		</div>
 		{@render headline(`You & ${partner.player.username}`)}
 		{@render lead(
@@ -566,8 +652,16 @@
 
 {#snippet card()}
 	<div class="grid items-center gap-8 md:grid-cols-[auto_minmax(0,1fr)]">
-		<div class="reveal" style="--delay: 80ms" data-story-ignore>
-			<PlayerCard {story} {flipped} onflip={() => (flipped = !flipped)} />
+		<div class="reveal relative" style="--delay: 80ms" data-story-ignore>
+			<PlayerCard
+				{story}
+				{flipped}
+				onflip={() => {
+					flipped = !flipped;
+					if (flipped) flips += 1;
+				}}
+			/>
+			{#if flipped}<Sparks count={story.foil.length > 0 ? 48 : 28} trigger={flips} />{/if}
 		</div>
 		<div class="flex flex-col gap-4">
 			{#if flipped}
@@ -650,7 +744,13 @@
 	closeHref="/wrapped/{story.year}?player={summary.player.id}"
 >
 	{#key current.id}
-		<StorySlide accent={current.accent} kicker={current.kicker} backdrop={current.backdrop ?? null}>
+		<StorySlide
+			accent={current.accent}
+			kicker={current.kicker}
+			backdrop={current.backdrop ?? null}
+			wide={current.wide ?? false}
+			background={current.background}
+		>
 			{@render current.content()}
 		</StorySlide>
 	{/key}
