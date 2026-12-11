@@ -33,10 +33,9 @@ Source: `loadRows` in `src/lib/server/wrapped.ts`.
 
 - Years are UTC calendar years (`[1 Jan 00:00, next 1 Jan 00:00)`). These match UK local year boundaries, because the UK is on GMT in winter.
 - Duration must be **greater than 900 seconds**. All lobby types and game modes count.
-- Only **non-smurf** accounts count, and players in `hiddenFromAggregatePlayerIds` are excluded.
-- These rules match the `/stats` defaults with the date range set to the year. Records use different defaults, so the numbers won't reconcile with them.
+- **Every account counts, smurfs included**, and players in `hiddenFromAggregatePlayerIds` are excluded. This differs from the `/stats` default, which leaves smurfs out: `/stats` with smurfs included and the date range set to the year should match. Records use different defaults, so the numbers won't reconcile with them.
 
-People are resolved through `accounts.owner`, so a person's main accounts are combined. Unlike record streaks, Wrapped streaks are per person and in start order, not per account.
+People are resolved through `accounts.owner`, so a person's main and smurf accounts are combined. If two of one person's accounts appear in the same match, only the first row counts (`dedupePlayerMatches`), so nobody is counted twice in a game. Unlike record streaks, Wrapped streaks are per person and in start order, not per account.
 
 ## Calculations
 

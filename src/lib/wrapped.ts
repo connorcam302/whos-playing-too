@@ -253,6 +253,18 @@ export const getWrappedPromoYear = (now = Date.now()) => {
 	return parts.month === 11 ? Number(parts.date.slice(0, 4)) : null;
 };
 
+// Two accounts of one person in the same match (say, a lent smurf) would count
+// that person twice; keep their first row for each match.
+export const dedupePlayerMatches = (rows: WrappedRow[]) => {
+	const seen = new Set<string>();
+	return rows.filter((row) => {
+		const key = `${row.matchId}:${row.playerId}`;
+		if (seen.has(key)) return false;
+		seen.add(key);
+		return true;
+	});
+};
+
 // ----- Small helpers ------------------------------------------------------
 
 const rate = (wins: number, games: number) => (games > 0 ? (wins / games) * 100 : 0);

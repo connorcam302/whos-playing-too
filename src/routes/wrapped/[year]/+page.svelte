@@ -202,8 +202,8 @@
 	{/key}
 
 	<p class="px-1 text-xs text-muted-foreground">
-		Wrapped counts games longer than 15 minutes on main accounts in every lobby type. Smurf accounts and
-		players hidden from group stats are excluded. Days and hours use UK time. Updated {new Date(
+		Wrapped counts games longer than 15 minutes on every account, smurfs included, in every lobby
+		type. Players hidden from group stats are excluded. Days and hours use UK time. Updated {new Date(
 			report.updatedAt * 1000
 		).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' })}.
 	</p>

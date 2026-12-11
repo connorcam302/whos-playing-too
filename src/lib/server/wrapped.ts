@@ -6,6 +6,7 @@ import {
 	buildWrappedReport,
 	getWrappedYearBounds,
 	WRAPPED_FIRST_YEAR,
+	dedupePlayerMatches,
 	type WrappedReport,
 	type WrappedRow
 } from '$lib/wrapped';
@@ -30,47 +31,48 @@ const visiblePlayerFilter = () =>
 		? not(inArray(players.id, hiddenFromAggregatePlayerIds))
 		: sql`true`;
 
-// Eligible population: visible people, main (non-smurf) accounts, games longer
-// than 15 minutes, every lobby and game mode. Matches /stats defaults.
+// Eligible population: visible people on every account they own, smurfs
+// included, in games longer than 15 minutes, every lobby and game mode.
 const loadRows = async (start: number, end: number): Promise<WrappedRow[]> =>
-	await db
-		.select({
-			playerId: players.id,
-			username: players.username,
-			playerImage: accounts.image,
-			matchId: matches.id,
-			startTime: matches.startTime,
-			duration: matches.duration,
-			winner: matches.winner,
-			team: matchData.team,
-			role: matchData.role,
-			heroId: heroes.id,
-			heroName: heroes.name,
-			heroImg: heroes.img,
-			kills: matchData.kills,
-			deaths: matchData.deaths,
-			assists: matchData.assists,
-			impact: matchData.impact,
-			gpm: matchData.goldPerMin,
-			heroDamage: matchData.heroDamage
-		})
-		.from(matchData)
-		.innerJoin(accounts, eq(accounts.accountId, matchData.playerId))
-		.innerJoin(players, eq(players.id, accounts.owner))
-		.innerJoin(matches, eq(matches.id, matchData.matchId))
-		.innerJoin(heroes, eq(heroes.id, matchData.heroId))
-		.where(
-			and(
-				gte(matches.startTime, start),
-				lt(matches.startTime, end),
-				gt(matches.duration, 900),
-				eq(accounts.smurf, false),
-				visiblePlayerFilter()
+	dedupePlayerMatches(
+		await db
+			.select({
+				playerId: players.id,
+				username: players.username,
+				playerImage: accounts.image,
+				matchId: matches.id,
+				startTime: matches.startTime,
+				duration: matches.duration,
+				winner: matches.winner,
+				team: matchData.team,
+				role: matchData.role,
+				heroId: heroes.id,
+				heroName: heroes.name,
+				heroImg: heroes.img,
+				kills: matchData.kills,
+				deaths: matchData.deaths,
+				assists: matchData.assists,
+				impact: matchData.impact,
+				gpm: matchData.goldPerMin,
+				heroDamage: matchData.heroDamage
+			})
+			.from(matchData)
+			.innerJoin(accounts, eq(accounts.accountId, matchData.playerId))
+			.innerJoin(players, eq(players.id, accounts.owner))
+			.innerJoin(matches, eq(matches.id, matchData.matchId))
+			.innerJoin(heroes, eq(heroes.id, matchData.heroId))
+			.where(
+				and(
+					gte(matches.startTime, start),
+					lt(matches.startTime, end),
+					gt(matches.duration, 900),
+					visiblePlayerFilter()
+				)
 			)
-		);
+	);
 
 // Every tracked player on each side of the year's matches, without the
-// main-account and group-visibility filters: the teammates a match page shows.
+// group-visibility filter: the teammates a match page shows.
 const loadSideRows = async (start: number, end: number): Promise<WrappedSideRow[]> =>
 	await db
 		.select({

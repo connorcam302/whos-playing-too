@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+	dedupePlayerMatches,
 	getLatestWrappedYear,
 	getWrappedPromoYear,
 	buildWrappedReport,
@@ -176,4 +177,16 @@ test('the home page promo runs through December in UK time', () => {
 	assert.equal(getWrappedPromoYear(Date.UTC(2026, 11, 31, 23, 59)), 2026);
 	assert.equal(getWrappedPromoYear(Date.UTC(2026, 10, 30, 23, 59)), null);
 	assert.equal(getWrappedPromoYear(Date.UTC(2027, 0, 1, 0, 0)), null);
+});
+
+test('two accounts of one person in a match count once', () => {
+	const rows = [
+		row(1, { playerId: 1, heroId: 10 }),
+		row(1, { playerId: 1, heroId: 11 }),
+		row(1, { playerId: 2 }),
+		row(2, { playerId: 1 })
+	];
+	const deduped = dedupePlayerMatches(rows);
+	assert.equal(deduped.length, 3);
+	assert.equal(deduped[0].heroId, 10);
 });
