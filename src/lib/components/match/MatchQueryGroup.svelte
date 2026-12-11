@@ -7,7 +7,9 @@
 		type QueryJoin
 	} from '$lib/match-query';
 	import { heroData } from '$lib/data/heroData';
-	import { Plus, X, ChevronDown } from 'lucide-svelte';
+	import Plus from 'lucide-svelte/icons/plus';
+	import X from 'lucide-svelte/icons/x';
+	import ChevronDown from 'lucide-svelte/icons/chevron-down';
 	let {
 		query = $bindable<QueryGroup>(emptyMatchQuery()),
 		atLimit = false,

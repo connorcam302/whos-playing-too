@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ExternalLink, UserRound } from 'lucide-svelte';
+	import ExternalLink from 'lucide-svelte/icons/external-link';
+	import UserRound from 'lucide-svelte/icons/user-round';
 	import {
 		formatCompactNumber,
 		formatStratzImpact,

@@ -5,7 +5,9 @@
 	import * as HoverCard from '$lib/components/ui/hover-card';
 	import * as Table from '$lib/components/ui/table';
 	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { ArrowUpDown, HelpCircle, Search } from 'lucide-svelte';
+	import ArrowUpDown from 'lucide-svelte/icons/arrow-up-down';
+	import HelpCircle from 'lucide-svelte/icons/help-circle';
+	import Search from 'lucide-svelte/icons/search';
 
 	type HeroStat = {
 		hero: DotaAsset;

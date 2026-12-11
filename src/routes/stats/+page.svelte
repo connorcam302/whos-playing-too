@@ -11,7 +11,11 @@
 		DOTA_MAJOR_PATCHES,
 		getDotaPatchForTimestamp
 	} from '$lib/data/dotaPatchRanges';
-	import { BarChart3, Crosshair, Swords, Trophy, VenetianMask } from 'lucide-svelte';
+	import BarChart3 from 'lucide-svelte/icons/bar-chart-3';
+	import Crosshair from 'lucide-svelte/icons/crosshair';
+	import Swords from 'lucide-svelte/icons/swords';
+	import Trophy from 'lucide-svelte/icons/trophy';
+	import VenetianMask from 'lucide-svelte/icons/venetian-mask';
 	import dayjs from 'dayjs';
 
 	type StatRow = {

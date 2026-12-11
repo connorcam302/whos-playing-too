@@ -15,14 +15,12 @@
 		getHeroScoreGroupName,
 		type HeroScoreGroup
 	} from '$lib/heroScores';
-	import {
-		Activity,
-		ArrowUpDown,
-		ChevronDown,
-		ChevronRight,
-		FlaskConical,
-		Search
-	} from 'lucide-svelte';
+	import Activity from 'lucide-svelte/icons/activity';
+	import ArrowUpDown from 'lucide-svelte/icons/arrow-up-down';
+	import ChevronDown from 'lucide-svelte/icons/chevron-down';
+	import ChevronRight from 'lucide-svelte/icons/chevron-right';
+	import FlaskConical from 'lucide-svelte/icons/flask-conical';
+	import Search from 'lucide-svelte/icons/search';
 	import OwnershipInfographics from './OwnershipInfographics.svelte';
 	import OwnershipChanges from './OwnershipChanges.svelte';
 

@@ -36,7 +36,7 @@
 	import Bar from '$lib/components/stats/Bar.svelte';
 	import type { getPlayerWinLossByMinutes } from '$lib/server/db-functions';
 	import WinLossByMinuteBarChart from '$lib/components/stats/WinLossByMinuteBarChart.svelte';
-	import { CalendarDays } from 'lucide-svelte';
+	import CalendarDays from 'lucide-svelte/icons/calendar-days';
 
 	interface Props {
 		data: {

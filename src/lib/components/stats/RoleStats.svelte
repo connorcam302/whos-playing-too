@@ -7,7 +7,7 @@
 	} from '@tanstack/table-core';
 	import { FlexRender, createSvelteTable } from '$lib/components/ui/data-table/index.js';
 	import * as Table from '$lib/components/ui/table';
-	import { ArrowUpDown } from 'lucide-svelte';
+	import ArrowUpDown from 'lucide-svelte/icons/arrow-up-down';
 	import RoleCell from './cells/RoleCell.svelte';
 	import MatchesCell from './cells/MatchesCell.svelte';
 	import WinRateCell from './cells/WinRateCell.svelte';

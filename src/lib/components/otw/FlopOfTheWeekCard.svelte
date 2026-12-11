@@ -5,7 +5,7 @@
 	import RatingChip from '../RatingChip.svelte';
 	import FlopPlayer from './FlopPlayer.svelte';
 	import type { matchData, matches } from '$lib/server/schema';
-	import { FlameIcon } from 'lucide-svelte';
+	import FlameIcon from 'lucide-svelte/icons/flame';
 	import PooMonoIcon from '../PooMonoIcon.svelte';
 	interface Match {
 		id: number;

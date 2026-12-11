@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { UsersRound } from 'lucide-svelte';
+	import UsersRound from 'lucide-svelte/icons/users-round';
 
 	type StatRow = {
 		playerId: number;

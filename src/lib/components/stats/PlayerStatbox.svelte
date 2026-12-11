@@ -6,7 +6,7 @@
 		type SortingState
 	} from '@tanstack/table-core';
 	import { FlexRender, createSvelteTable } from '$lib/components/ui/data-table/index.js';
-	import { ArrowUpDown } from 'lucide-svelte';
+	import ArrowUpDown from 'lucide-svelte/icons/arrow-up-down';
 	import PlayerCell from './cells/PlayerCell.svelte';
 	import MatchesCell from './cells/MatchesCell.svelte';
 	import WinRateCell from './cells/WinRateCell.svelte';

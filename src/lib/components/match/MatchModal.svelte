@@ -4,7 +4,7 @@
 	import MatchAnalysisBanner from '$lib/components/stack-analysis/MatchAnalysisBanner.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import type { PlayerWeightGroup } from '$lib/stack-analysis';
-	import { ExternalLink } from 'lucide-svelte';
+	import ExternalLink from 'lucide-svelte/icons/external-link';
 	import dayjs from 'dayjs';
 	import relativeTime from 'dayjs/plugin/relativeTime';
 

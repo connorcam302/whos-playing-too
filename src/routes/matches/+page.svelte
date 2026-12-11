@@ -12,15 +12,13 @@
 	import * as Select from '$lib/components/ui/select/index.js';
 	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
 	import { Toggle } from '$lib/components/ui/toggle/index.js';
-	import {
-		Activity,
-		ArrowLeft,
-		ArrowRight,
-		Clock,
-		Gauge,
-		Swords,
-		VenetianMask
-	} from 'lucide-svelte';
+	import Activity from 'lucide-svelte/icons/activity';
+	import ArrowLeft from 'lucide-svelte/icons/arrow-left';
+	import ArrowRight from 'lucide-svelte/icons/arrow-right';
+	import Clock from 'lucide-svelte/icons/clock';
+	import Gauge from 'lucide-svelte/icons/gauge';
+	import Swords from 'lucide-svelte/icons/swords';
+	import VenetianMask from 'lucide-svelte/icons/venetian-mask';
 	import { onMount, tick, untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
 

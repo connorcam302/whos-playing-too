@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Coins, ShoppingBag } from 'lucide-svelte';
+	import Coins from 'lucide-svelte/icons/coins';
+	import ShoppingBag from 'lucide-svelte/icons/shopping-bag';
 	import {
 		formatCompactNumber,
 		formatMatchTime,

@@ -9,6 +9,10 @@ export default defineConfig({
 	server: {
 		host: '0.0.0.0'
 	},
+	build: {
+		// Skip per-file gzip size reporting; it adds time and is only informational.
+		reportCompressedSize: false
+	},
 	plugins: [
 		sveltekit(),
 		tailwindcss(),

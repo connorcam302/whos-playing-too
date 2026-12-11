@@ -29,7 +29,8 @@
 	import FeatureBox from './FeatureBox.svelte';
 	import { getContext, onMount, onDestroy } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
-	import { ChevronLeft, ChevronRight } from 'lucide-svelte';
+	import ChevronLeft from 'lucide-svelte/icons/chevron-left';
+	import ChevronRight from 'lucide-svelte/icons/chevron-right';
 	import Button from '../ui/button/button.svelte';
 
 	interface Props {

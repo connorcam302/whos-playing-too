@@ -2,7 +2,8 @@
 	import { fade } from 'svelte/transition';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
-	import { Link, Check } from 'lucide-svelte';
+	import Link from 'lucide-svelte/icons/link';
+	import Check from 'lucide-svelte/icons/check';
 	import { currentPlayer } from '$lib/current-player';
 	import GroupWrapped from '$lib/components/wrapped/GroupWrapped.svelte';
 	import PlayerWrapped from '$lib/components/wrapped/PlayerWrapped.svelte';

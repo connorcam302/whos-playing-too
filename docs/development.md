@@ -8,6 +8,13 @@ Install with `bun install --frozen-lockfile`. Copy `.env.sample` to `.env` when 
 
 `bun run dev` starts Vite (normally port 5173); `bun run build` generates the Node server; `bun run preview` serves the local production preview. Docker exposes port 3000 and runs `bun build/index.js`. Database-backed pages need access to the configured database; a successful build alone does not verify those pages.
 
+## Build performance
+
+- Import Lucide icons one per module, never from the package root: `import ChevronDown from 'lucide-svelte/icons/chevron-down';` (or `@lucide/svelte/icons/...`). A root import such as `import { ChevronDown } from 'lucide-svelte'` makes Vite process every icon in the library (thousands of modules) in both the SSR and client builds. Before this rule the build handled about 4,600 SSR and 6,000 client modules; now it handles about 1,350 and 2,700.
+- `unplugin-icons` (`~icons/<set>/<name>`) reads icon data from per-set `@iconify-json/<set>` dev dependencies, not the full `@iconify/json` collection. When you use a new set, add its package, for example `bun add -d @iconify-json/mdi`.
+- `vite.config.ts` turns off `build.reportCompressedSize`, so the build output does not list gzip sizes.
+- The Docker production stage copies the full `node_modules`. Don't switch it to `bun install --production` unless you have checked that the server bundle still runs: `build/server` imports some packages that are only transitive dependencies of dev dependencies (for example `memoize` from `layerchart`).
+
 ## Checks
 
 | Command                                        | Purpose                                          |

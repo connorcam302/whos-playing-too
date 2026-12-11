@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { Clock3, Crosshair, Eye, HeartPulse, Skull, Swords } from 'lucide-svelte';
+	import Clock3 from 'lucide-svelte/icons/clock-3';
+	import Crosshair from 'lucide-svelte/icons/crosshair';
+	import Eye from 'lucide-svelte/icons/eye';
+	import HeartPulse from 'lucide-svelte/icons/heart-pulse';
+	import Skull from 'lucide-svelte/icons/skull';
+	import Swords from 'lucide-svelte/icons/swords';
 	import {
 		formatCompactNumber,
 		formatMatchTime,

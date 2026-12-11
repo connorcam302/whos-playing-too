@@ -9,22 +9,20 @@
 		getStackEstimate,
 		type StackAnalysisRow
 	} from '$lib/stack-analysis';
-	import {
-		ArrowLeft,
-		ArrowRight,
-		BarChart3,
-		BrainCircuit,
-		Check,
-		Gauge,
-		Lightbulb,
-		RotateCcw,
-		Search,
-		ShieldQuestion,
-		Sparkles,
-		Swords,
-		TriangleAlert,
-		Users
-	} from 'lucide-svelte';
+	import ArrowLeft from 'lucide-svelte/icons/arrow-left';
+	import ArrowRight from 'lucide-svelte/icons/arrow-right';
+	import BarChart3 from 'lucide-svelte/icons/bar-chart-3';
+	import BrainCircuit from 'lucide-svelte/icons/brain-circuit';
+	import Check from 'lucide-svelte/icons/check';
+	import Gauge from 'lucide-svelte/icons/gauge';
+	import Lightbulb from 'lucide-svelte/icons/lightbulb';
+	import RotateCcw from 'lucide-svelte/icons/rotate-ccw';
+	import Search from 'lucide-svelte/icons/search';
+	import ShieldQuestion from 'lucide-svelte/icons/shield-question';
+	import Sparkles from 'lucide-svelte/icons/sparkles';
+	import Swords from 'lucide-svelte/icons/swords';
+	import TriangleAlert from 'lucide-svelte/icons/triangle-alert';
+	import Users from 'lucide-svelte/icons/users';
 
 	type PlayerOption = { id: number; username: string };
 	type HeroOption = { id: number; name: string; img: string };
