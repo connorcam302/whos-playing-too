@@ -143,3 +143,35 @@ test('foil cards go to players ranked first, never for deaths', () => {
 	assert.ok(stories[1].foil.includes('kills'));
 	assert.ok(!stories[2].foil.includes('deaths'));
 });
+
+test('every player is dealt three distinct cards, main type first', () => {
+	const rows: WrappedRow[] = [];
+	for (let match = 1; match <= 20; match += 1) {
+		rows.push(row(match, { kills: 12 }));
+		if (match <= 12) {
+			rows.push(row(match, { playerId: 2, username: 'Bravo', role: 5, kills: 1, assists: 20 }));
+		}
+	}
+	rows.push(row(30, { playerId: 3, username: 'Cameo' }));
+	const { stories } = build(rows);
+	for (const story of Object.values(stories)) {
+		assert.equal(story.cards.length, 3);
+		assert.equal(story.cards[0].key, story.archetype.key);
+		assert.equal(new Set(story.cards.map((card) => card.key)).size, 3);
+	}
+	// A Cameo only gets side cards scored from their own games.
+	assert.equal(stories[3].cards[0].key, 'cameo');
+	assert.ok(stories[3].cards.slice(1).every((card) => card.key !== 'assassin'));
+});
+
+test('the role hero is the most played hero in the top position', () => {
+	const rows = [
+		row(1, { role: 2, heroId: 2, heroName: 'Lina' }),
+		row(2, { role: 2, heroId: 2, heroName: 'Lina' }),
+		row(3, { role: 2, heroId: 3, heroName: 'Puck' }),
+		row(4, { role: 1 })
+	];
+	const { stories } = build(rows);
+	assert.equal(stories[1].roleHero?.name, 'Lina');
+	assert.equal(stories[1].roleHero?.games, 2);
+});

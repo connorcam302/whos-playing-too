@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
 	import { Check, Link, RotateCcw, ArrowUpRight } from 'lucide-svelte';
 	import { getRoleIcon, getRoleName } from '$lib/functions';
 	import { STORY_POOL_GAMES, type WrappedStory } from '$lib/wrapped-story';
@@ -39,9 +40,12 @@
 	const slugOf = (img: string | null | undefined) => getHeroSlug(img);
 
 	let index = $state(0);
-	let flips = $state(0);
-	let flipped = $state(false);
 	let copied = $state(false);
+	// The hand of three cards: which are face up, how often each was flipped
+	// (to replay its sparks) and which one the text describes.
+	let handUp = $state([false, false, false]);
+	let handFlips = $state([0, 0, 0]);
+	let selectedCard = $state<number | null>(null);
 
 	let summary = $derived(story.summary);
 	let totals = $derived(summary.totals);
@@ -69,6 +73,29 @@
 	let previousLabel = $derived(
 		story.isComplete ? `${story.year - 1}` : `this point in ${story.year - 1}`
 	);
+
+	// Each card shows a different hero from the top three, except types about
+	// the main hero, which show it.
+	let cardHeroes = $derived.by(() => {
+		const spare = summary.topHeroes.slice(1);
+		return story.cards.map((card, position) =>
+			position === 0 || card.key === 'one-trick' || card.key === 'loyalist'
+				? (summary.topHeroes[0] ?? null)
+				: (spare.shift() ?? summary.topHeroes[0] ?? null)
+		);
+	});
+	let foilLabel = $derived(
+		story.rankings.find((ranking) => ranking.key === story.foil[0])?.label.toLowerCase() ?? null
+	);
+	let cardsUp = $derived(handUp.filter(Boolean).length);
+
+	const flipCard = (position: number) => {
+		if (!handUp[position]) {
+			handUp[position] = true;
+			handFlips[position] += 1;
+		}
+		selectedCard = position;
+	};
 
 	const shortDate = (timestamp: number) => formatDayMonth(timestamp);
 	const duration = (seconds: number) =>
@@ -99,7 +126,11 @@
 
 	const copyLink = async () => {
 		try {
-			await navigator.clipboard.writeText(page.url.href.split('#')[0]);
+			// Share the story from the start, not the slide being viewed.
+			const url = new URL(page.url);
+			url.searchParams.delete('slide');
+			url.hash = '';
+			await navigator.clipboard.writeText(url.href);
 			copied = true;
 			setTimeout(() => (copied = false), 2000);
 		} catch {
@@ -114,7 +145,8 @@
 		label: string;
 		backdrop?: string | null;
 		wide?: boolean;
-		poster?: string | null;
+		// Hero slugs whose renders appear on the slide, preloaded one slide ahead.
+		posters?: (string | null)[];
 		background?: Snippet;
 		content: Snippet;
 	};
@@ -127,6 +159,8 @@
 				kicker: `Wrapped ${story.year}`,
 				label: `${name}, this was your ${story.year}`,
 				background: introBackground,
+				wide: Boolean(topHero),
+				posters: [slugOf(topHero?.img)],
 				content: intro
 			},
 			{
@@ -135,6 +169,8 @@
 				kicker: 'Where it began',
 				label: `Your first game was on ${shortDate(story.firstGame.startTime)}`,
 				backdrop: story.firstGame.hero.img,
+				wide: true,
+				posters: [slugOf(story.firstGame.hero.img)],
 				content: firstGame
 			},
 			{
@@ -165,7 +201,7 @@
 				label: `Your most played hero was ${topHero.name}`,
 				backdrop: topHero.img,
 				wide: true,
-				poster: slugOf(topHero.img),
+				posters: [slugOf(topHero.img)],
 				content: main
 			},
 			story.heroPool.length > 0 &&
@@ -183,7 +219,7 @@
 				label: `Your best hero was ${bestHero.name}`,
 				backdrop: bestHero.img,
 				wide: true,
-				poster: slugOf(bestHero.img),
+				posters: [slugOf(bestHero.img)],
 				content: bestHeroSlide
 			},
 			topRole && {
@@ -191,6 +227,8 @@
 				accent: accents.cyan,
 				kicker: 'Your lane',
 				label: `You mostly played ${getRoleName(topRole.role)}`,
+				wide: Boolean(story.roleHero),
+				posters: [slugOf(story.roleHero?.img)],
 				content: role
 			},
 			{
@@ -214,7 +252,7 @@
 				label: `Your best game: ${summary.bestGame.impact} impact`,
 				backdrop: summary.bestGame.hero.img,
 				wide: true,
-				poster: slugOf(summary.bestGame.hero.img),
+				posters: [slugOf(summary.bestGame.hero.img)],
 				content: bestGame
 			},
 			(summary.winStreak || summary.lossStreak) && {
@@ -234,8 +272,13 @@
 			{
 				id: 'card',
 				accent: heroAccent(topHero?.img, accents.purple),
-				kicker: 'Your player card',
-				label: flipped ? `You are ${story.archetype.name}` : 'Flip your player card',
+				kicker: 'Your hand',
+				label:
+					selectedCard === null
+						? 'Flip your three player cards'
+						: `${selectedCard === 0 ? 'You are' : 'You’re also'} ${story.cards[selectedCard].name}`,
+				wide: true,
+				posters: cardHeroes.map((hero) => slugOf(hero?.img)),
 				content: card
 			},
 			{
@@ -244,17 +287,40 @@
 				kicker: 'That’s a wrap',
 				label: 'Share your Wrapped',
 				backdrop: topHero?.img,
+				wide: Boolean(topHero),
+				posters: summary.topHeroes.slice(0, 3).map((hero) => slugOf(hero.img)),
 				content: outro
 			}
 		].filter(Boolean) as SlideDefinition[]
 	);
 
+	// Each slide has its own URL (?slide=<id>), so any slide can be linked to
+	// and a reload keeps the place. The first slide uses the bare story URL.
+	const requestedSlide = untrack(() =>
+		slides.findIndex((slide) => slide.id === page.url.searchParams.get('slide'))
+	);
+	if (requestedSlide > 0) index = requestedSlide;
+
 	let current = $derived(slides[Math.min(index, slides.length - 1)]);
 
-	// Warm the browser cache with the next hero render so it appears instantly.
 	$effect(() => {
-		const next = slides[index + 1];
-		if (next?.poster) new Image().src = getHeroRender(next.poster).poster;
+		const id = index === 0 ? null : current.id;
+		if (page.url.searchParams.get('slide') === id) return;
+		const url = new URL(page.url);
+		if (id === null) url.searchParams.delete('slide');
+		else url.searchParams.set('slide', id);
+		try {
+			replaceState(url, page.state);
+		} catch {
+			// The router is not ready during the first render; the next change syncs it.
+		}
+	});
+
+	// Warm the browser cache with the next hero renders so they appear instantly.
+	$effect(() => {
+		for (const slug of slides[index + 1]?.posters ?? []) {
+			if (slug) new Image().src = getHeroRender(slug).poster;
+		}
 	});
 </script>
 
@@ -283,16 +349,34 @@
 	<HeroTicker heroes={story.heroPool.slice().sort((a, b) => b.games - a.games).slice(0, 24)} />
 {/snippet}
 
-{#snippet heroStage(img: string, name: string)}
+{#snippet heroStage(img: string, name: string, size = 'w-[70vw] max-w-[28rem] md:w-full')}
 	{@const slug = slugOf(img)}
 	{#if slug}
-		<HeroRender {slug} alt={name} class="reveal mx-auto w-[70vw] max-w-[28rem] md:w-full" />
+		<HeroRender {slug} alt={name} class="reveal mx-auto {size}" />
 	{:else}
 		<img src={img} alt={name} class="reveal w-full max-w-md rounded-2xl ring-2 ring-[var(--accent)]" />
 	{/if}
 {/snippet}
 
+<!-- A two-column slide: text on the left, the hero's animated render on the right (above on phones). -->
+{#snippet withHero(img: string | null | undefined, heroName: string, body: Snippet)}
+	{#if img}
+		<div class="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
+			<div class="order-2 flex flex-col gap-5 md:order-1">{@render body()}</div>
+			<div class="order-1 md:order-2">
+				{@render heroStage(img, heroName, 'w-[46vw] max-w-[18rem] md:w-full md:max-w-[26rem]')}
+			</div>
+		</div>
+	{:else}
+		{@render body()}
+	{/if}
+{/snippet}
+
 {#snippet intro()}
+	{@render withHero(topHero?.img, topHero?.name ?? '', introBody)}
+{/snippet}
+
+{#snippet introBody()}
 	<img
 		src={summary.player.image}
 		alt=""
@@ -314,6 +398,10 @@
 {/snippet}
 
 {#snippet firstGame()}
+	{@render withHero(story.firstGame.hero.img, story.firstGame.hero.name, firstGameBody)}
+{/snippet}
+
+{#snippet firstGameBody()}
 	{@render headline(shortDate(story.firstGame.startTime))}
 	{@render lead(
 		`Your first game of ${story.year}: ${story.firstGame.hero.name}, ${getRoleName(story.firstGame.role)?.toLowerCase() ?? 'any position'}. You ${story.firstGame.won ? 'won it' : 'lost it'}, going ${story.firstGame.kills}/${story.firstGame.deaths}/${story.firstGame.assists}.`
@@ -470,12 +558,22 @@
 {/snippet}
 
 {#snippet role()}
+	{@render withHero(story.roleHero?.img, story.roleHero?.name ?? '', roleBody)}
+{/snippet}
+
+{#snippet roleBody()}
 	{#if topRole}
 		<img src={getRoleIcon(topRole.role)} alt="" class="reveal h-24 w-24" style="--delay: 60ms" />
 		{@render headline(getRoleName(topRole.role) ?? 'Flex')}
 		{@render lead(
 			`${Math.round((topRole.games / totals.games) * 100)}% of your games, at a ${topRole.winRate}% win rate.`
 		)}
+		{#if story.roleHero}
+			<p class="reveal -mt-2 text-sm text-zinc-400" style="--delay: 340ms">
+				Your go-to there: <strong class="text-white">{story.roleHero.name}</strong>, {story.roleHero.games}
+				{story.roleHero.games === 1 ? 'game' : 'games'}.
+			</p>
+		{/if}
 		<div class="reveal flex flex-col gap-2" style="--delay: 420ms">
 			{#each summary.roles as entry (entry.role)}
 				<div class="grid grid-cols-[1.5rem_7rem_minmax(0,1fr)_4.5rem] items-center gap-3 text-sm">
@@ -651,42 +749,102 @@
 {/snippet}
 
 {#snippet card()}
-	<div class="grid items-center gap-8 md:grid-cols-[auto_minmax(0,1fr)]">
-		<div class="reveal relative" style="--delay: 80ms" data-story-ignore>
-			<PlayerCard
-				{story}
-				{flipped}
-				onflip={() => {
-					flipped = !flipped;
-					if (flipped) flips += 1;
-				}}
-			/>
-			{#if flipped}<Sparks count={story.foil.length > 0 ? 48 : 28} trigger={flips} />{/if}
+	<!-- Main card in the middle, raised; the side cards fan out either side. -->
+	<div class="flex flex-col gap-6 md:gap-8">
+		<div class="reveal mx-auto grid w-full max-w-3xl grid-cols-3 items-end gap-2 md:gap-6" style="--delay: 80ms" data-story-ignore>
+			{#each [1, 0, 2] as position (position)}
+				{@const card = story.cards[position]}
+				{#if card}
+					<div
+						class="relative transition-transform duration-300 {position === 0 ? '-translate-y-3 md:-translate-y-6' : ''} {selectedCard === position ? 'z-10 scale-105' : ''}"
+					>
+						<PlayerCard
+							{card}
+							hero={cardHeroes[position]}
+							player={summary.player}
+							year={story.year}
+							label={position === 0 ? 'Your type' : 'Also'}
+							foilLabel={position === 0 ? foilLabel : null}
+							flipped={handUp[position]}
+							tilt={position === 1 ? -6 : position === 2 ? 6 : 0}
+							onflip={() => flipCard(position)}
+						/>
+						{#if handUp[position]}
+							<Sparks
+								count={position === 0 ? (foilLabel ? 48 : 32) : 18}
+								trigger={handFlips[position]}
+							/>
+						{/if}
+					</div>
+				{/if}
+			{/each}
 		</div>
-		<div class="flex flex-col gap-4">
-			{#if flipped}
-				<p class="reveal text-sm tracking-wide text-zinc-400 uppercase">You are</p>
-				<h2 class="reveal font-display text-5xl leading-[0.95] font-black text-[var(--accent)] uppercase md:text-6xl" style="--delay: 120ms">
-					{story.archetype.name}
-				</h2>
-				<p class="reveal text-lg text-zinc-200 italic" style="--delay: 220ms">{story.archetype.tagline}</p>
-				<p class="reveal text-sm text-zinc-400" style="--delay: 300ms">{story.archetype.evidence}</p>
-				{#if summary.personas.length > 0}
-					<ul class="reveal flex flex-wrap gap-2" style="--delay: 380ms" aria-label="Also">
+		<div class="mx-auto flex w-full max-w-2xl flex-col gap-3 md:items-center md:text-center">
+			{#if selectedCard !== null && story.cards[selectedCard]}
+				{@const card = story.cards[selectedCard]}
+				{#key selectedCard}
+					<p class="reveal text-sm tracking-wide text-zinc-400 uppercase">
+						{selectedCard === 0 ? 'You are' : 'You’re also'}
+					</p>
+					<h2
+						class="reveal font-display text-4xl leading-[0.95] font-black text-[var(--accent)] uppercase md:text-6xl"
+						style="--delay: 80ms"
+					>
+						{card.name}
+					</h2>
+					<p class="reveal text-lg text-zinc-200 italic" style="--delay: 160ms">{card.tagline}</p>
+					<p class="reveal text-sm text-zinc-400" style="--delay: 220ms">{card.evidence}</p>
+				{/key}
+				{#if cardsUp < story.cards.length}
+					<p class="text-sm text-zinc-500">
+						{story.cards.length - cardsUp} still face down.
+					</p>
+				{:else if summary.personas.length > 0}
+					<ul class="reveal flex flex-wrap gap-2 md:justify-center" style="--delay: 300ms" aria-label="Also">
 						{#each summary.personas as persona (persona.key)}
 							<li class="rounded-full border border-white/15 px-3 py-1 text-xs text-zinc-300">{persona.label}</li>
 						{/each}
 					</ul>
 				{/if}
 			{:else}
-				{@render headline('Your card is face down.', 120)}
-				{@render lead('Every player gets a type. Most get one nobody else has. Tap the card to see yours.', 240)}
+				{@render headline('Three cards. Face down.', 120)}
+				{@render lead(
+					'The middle one is your type, and most people get one nobody else has. The other two are what else your year says about you. Tap to flip.',
+					240
+				)}
 			{/if}
 		</div>
 	</div>
 {/snippet}
 
 {#snippet outro()}
+	{#if summary.topHeroes.length > 1}
+		<div class="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
+			<div class="order-2 flex flex-col gap-5 md:order-1">{@render outroBody()}</div>
+			<!-- The year's top three heroes, the main one in front. -->
+			<div class="order-1 flex items-end justify-center md:order-2" aria-hidden="true">
+				{#each [1, 0, 2] as position (position)}
+					{@const hero = summary.topHeroes[position]}
+					{@const slug = slugOf(hero?.img)}
+					{#if hero && slug}
+						<div
+							class="reveal {position === 0
+								? 'z-10 w-[40vw] max-w-[16rem]'
+								: '-mx-[6vw] w-[30vw] max-w-[12rem] md:-mx-10'}"
+							style="--delay: {position === 0 ? 120 : 260}ms"
+						>
+							<HeroRender {slug} alt="" class="w-full" />
+						</div>
+					{/if}
+				{/each}
+			</div>
+		</div>
+	{:else}
+		{@render withHero(topHero?.img, topHero?.name ?? '', outroBody)}
+	{/if}
+{/snippet}
+
+{#snippet outroBody()}
 	{@render headline(story.isComplete ? `See you in ${story.year + 1}.` : `${story.year} isn’t over yet.`)}
 	{@render lead(story.isComplete ? 'Same time next year. Same stack, hopefully.' : 'There’s still time. Go queue.')}
 	<div
@@ -715,7 +873,8 @@
 		<button
 			type="button"
 			onclick={() => {
-				flipped = false;
+				handUp = [false, false, false];
+				selectedCard = null;
 				index = 0;
 			}}
 			class="flex h-11 items-center gap-2 rounded-full bg-white/10 px-5 font-display text-sm font-bold hover:bg-white/20"

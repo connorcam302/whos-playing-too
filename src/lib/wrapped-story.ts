@@ -13,6 +13,9 @@ import {
 export const STORY_POOL_GAMES = 10;
 export const STORY_BEST_MONTH_GAMES = 10;
 export const STORY_TYPE_THRESHOLD = 0.5;
+// The two extra cards in a player's hand need a weaker fit than their main type.
+export const STORY_SIDE_CARD_THRESHOLD = 0.4;
+export const STORY_HAND_SIZE = 3;
 
 export type WrappedArchetypeKey =
 	| 'farmer'
@@ -32,6 +35,8 @@ export type WrappedArchetypeKey =
 	| 'lone-wolf'
 	| 'stack-captain'
 	| 'all-rounder'
+	| 'regular'
+	| 'loyalist'
 	| 'cameo';
 
 export type WrappedArchetype = {
@@ -85,6 +90,11 @@ export type WrappedStory = {
 	previous: { games: number; winRate: number; avgImpact: number } | null;
 	rankings: WrappedRanking[];
 	archetype: WrappedArchetype;
+	// The player's hand: the main type first, then two side cards. Side cards
+	// can repeat types other players hold.
+	cards: WrappedArchetype[];
+	// Most played hero in the player's most played position.
+	roleHero: { id: number; name: string; img: string; games: number } | null;
 	// Every hero played this year, in the order they were first picked.
 	heroPool: { id: number; name: string; img: string; games: number; firstPlayed: number }[];
 	// Games per local (UK) calendar day, index 0 = 1 January.
@@ -118,6 +128,8 @@ type ArchetypeDefinition = {
 	tagline: (player: WrappedPlayer) => string;
 	score: (metrics: Metrics, p: Percentiles) => number;
 	evidence: (metrics: Metrics, p: Percentiles, player: WrappedPlayer) => string;
+	// Scored without group percentiles, so it can be a side card for a Cameo.
+	solo?: boolean;
 };
 
 const round = (value: number, decimals = 1) => {
@@ -252,6 +264,7 @@ const archetypes: ArchetypeDefinition[] = [
 		name: 'The One-Trick',
 		tagline: (player) => `${player.topHeroes[0]?.name ?? 'One hero'} or nothing.`,
 		score: (m) => cap(m.topHeroShare / 0.3) * 0.95,
+		solo: true,
 		evidence: (m, _, player) =>
 			`${Math.round(m.topHeroShare * 100)}% of games on ${player.topHeroes[0]?.name ?? 'one hero'}`
 	},
@@ -267,6 +280,7 @@ const archetypes: ArchetypeDefinition[] = [
 		name: 'The Night Shift',
 		tagline: () => 'The best games start after midnight.',
 		score: (m) => cap(m.lateShare / 0.3) * 0.92,
+		solo: true,
 		evidence: (m) => `${Math.round(m.lateShare * 100)}% of games started between midnight and 5am`
 	},
 	{
@@ -274,6 +288,7 @@ const archetypes: ArchetypeDefinition[] = [
 		name: 'The Lone Wolf',
 		tagline: () => 'Solo queue, by choice.',
 		score: (m) => (m.soloShare >= 0.4 ? cap(m.soloShare / 0.6) * 0.9 : 0),
+		solo: true,
 		evidence: (m) => `${Math.round(m.soloShare * 100)}% of games without another tracked player`
 	},
 	{
@@ -302,11 +317,87 @@ const cameo = (player: WrappedPlayer): WrappedArchetype => ({
 	score: 0
 });
 
+// Always-true stand-ins that complete a hand when too few types fit.
+const regular = (player: WrappedPlayer): WrappedArchetype => {
+	const months = player.monthly.filter((games) => games > 0).length;
+	return {
+		key: 'regular',
+		name: 'The Regular',
+		tagline: 'Always somewhere in the lobby.',
+		evidence: `Played in ${months} ${months === 1 ? 'month' : 'different months'}`,
+		score: 0
+	};
+};
+
+const loyalist = (player: WrappedPlayer): WrappedArchetype => {
+	const hero = player.topHeroes[0];
+	return {
+		key: 'loyalist',
+		name: `The ${hero?.name ?? 'Hero'} Loyalist`,
+		tagline: 'Knows exactly who to pick.',
+		evidence: hero
+			? `${hero.games} ${hero.games === 1 ? 'game' : 'games'} on ${hero.name}`
+			: 'One hero above the rest',
+		score: 0
+	};
+};
+
 export const ARCHETYPE_KEYS = [
 	...archetypes.map((archetype) => archetype.key),
 	'all-rounder',
+	'regular',
+	'loyalist',
 	'cameo'
 ];
+
+const toArchetype = (
+	definition: ArchetypeDefinition,
+	score: number,
+	metrics: Metrics,
+	percentiles: Percentiles,
+	player: WrappedPlayer
+): WrappedArchetype => ({
+	key: definition.key,
+	name: definition.name,
+	tagline: definition.tagline(player),
+	evidence: definition.evidence(metrics, percentiles, player),
+	score
+});
+
+// Side cards: the player's strongest other types, then stand-ins. Without
+// percentiles (a Cameo) only types scored from the player's own games count.
+const dealHand = (
+	main: WrappedArchetype,
+	player: WrappedPlayer,
+	metrics: Metrics,
+	percentiles: Percentiles | undefined
+) => {
+	const neutral = Object.fromEntries(
+		Object.keys(metrics).map((key) => [key, 0])
+	) as unknown as Percentiles;
+	const side = archetypes
+		.filter((definition) => definition.key !== main.key && (percentiles || definition.solo))
+		.map((definition) => ({
+			definition,
+			score: round(definition.score(metrics, percentiles ?? neutral), 3)
+		}))
+		.filter((entry) => entry.score >= STORY_SIDE_CARD_THRESHOLD)
+		.sort(
+			(a, b) =>
+				b.score - a.score ||
+				ARCHETYPE_KEYS.indexOf(a.definition.key) - ARCHETYPE_KEYS.indexOf(b.definition.key)
+		)
+		.map((entry) =>
+			toArchetype(entry.definition, entry.score, metrics, percentiles ?? neutral, player)
+		);
+	const fillers = [allRounder(player), regular(player), loyalist(player)];
+	const cards = [main];
+	for (const card of [...side, ...fillers]) {
+		if (cards.length === STORY_HAND_SIZE) break;
+		if (!cards.some((held) => held.key === card.key)) cards.push(card);
+	}
+	return cards;
+};
 
 const calculateMetrics = (player: WrappedPlayer, rows: WrappedRow[]): Metrics => {
 	const games = player.totals.games;
@@ -476,6 +567,18 @@ const calculateHeroPool = (rows: WrappedRow[]) => {
 	return [...heroes.values()];
 };
 
+const calculateRoleHero = (rows: WrappedRow[], role: number | undefined) => {
+	if (role === undefined) return null;
+	const heroes = new Map<number, NonNullable<WrappedStory['roleHero']>>();
+	for (const row of rows) {
+		if (row.role !== role) continue;
+		const entry = heroes.get(row.heroId);
+		if (entry) entry.games += 1;
+		else heroes.set(row.heroId, { id: row.heroId, name: row.heroName, img: row.heroImg, games: 1 });
+	}
+	return [...heroes.values()].sort((a, b) => b.games - a.games || a.id - b.id)[0] ?? null;
+};
+
 const calculateDaily = (rows: WrappedRow[], year: number) => {
 	const start = Date.UTC(year, 0, 1);
 	const days = Math.round((Date.UTC(year + 1, 0, 1) - start) / 86400000);
@@ -570,13 +673,7 @@ export const buildWrappedStories = ({
 			player.totals.games < STORY_POOL_GAMES || !percentiles
 				? cameo(player)
 				: definition && pick
-					? {
-							key: definition.key,
-							name: definition.name,
-							tagline: definition.tagline(player),
-							evidence: definition.evidence(metrics, percentiles, player),
-							score: pick.score
-						}
+					? toArchetype(definition, pick.score, metrics, percentiles, player)
 					: allRounder(player);
 		const previous = previousByPlayer.get(player.player.id);
 		const previousWins = previous?.filter(isWin).length ?? 0;
@@ -629,7 +726,9 @@ export const buildWrappedStories = ({
 			foil: rankings
 				.filter((ranking) => ranking.rank === 1 && ranking.key !== 'deaths')
 				.map((ranking) => ranking.key),
-			archetype
+			archetype,
+			cards: dealHand(archetype, player, metrics, percentiles),
+			roleHero: calculateRoleHero(playerRows, player.roles[0]?.role)
 		};
 	}
 	return stories;
