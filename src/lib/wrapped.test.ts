@@ -30,6 +30,8 @@ const row = (matchId: number, extra: Partial<WrappedRow> = {}): WrappedRow => ({
 	deaths: 5,
 	assists: 5,
 	impact: 100,
+	gpm: 500,
+	heroDamage: 20000,
 	...extra
 });
 

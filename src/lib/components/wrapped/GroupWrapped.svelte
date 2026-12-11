@@ -6,6 +6,8 @@
 	import HourStrip from './HourStrip.svelte';
 	import HeroList from './HeroList.svelte';
 	import AwardCard from './AwardCard.svelte';
+	import CardDeck from './CardDeck.svelte';
+	import { currentPlayer } from '$lib/current-player';
 	import { formatHourRange, formatIsoDate, formatNumber, monthNames } from './format';
 
 	type Props = {
@@ -170,5 +172,12 @@
 		{:else}
 			<p class="text-sm text-muted-foreground">Not enough games for awards yet.</p>
 		{/if}
+	</Chapter>
+	<Chapter id="cards" index={6} eyebrow="Your turn" title="Pick a card">
+		<p class="mb-4 max-w-prose text-sm text-muted-foreground">
+			Everyone with a game in {report.year} has a face-down player card. Open one for a personal,
+			screen-by-screen Wrapped and find out which player type it hides.
+		</p>
+		<CardDeck year={report.year} players={report.players} currentPlayerId={$currentPlayer} />
 	</Chapter>
 </div>

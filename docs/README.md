@@ -14,7 +14,7 @@ Baseline reviewed against the working tree on **21 October 2026**, including exi
 | Player profiles                 | [Players](features/players.md)                | Tabs, overview, accounts, hero pool, ownership, records, teammates           |
 | Hero and role rankings          | [Rankings](features/rankings.md)              | Hero score, calibration, ownership, history, monthly roles, MMR, diagnostics |
 | Records                         | [Records](features/records.md)                | Categories, defaults, URL filters, match versus performance records, streaks |
-| Annual recap                    | [Wrapped](features/wrapped.md)                | Group and personal year in review, awards, personas, caching                 |
+| Annual recap                    | [Wrapped](features/wrapped.md)                | Group recap, personal story, player types, awards, caching                   |
 | Stack builder                   | [Stack analysis](features/stack-analysis.md)  | Draft slots, recommendations, estimates, player weights                      |
 | Impact beta                     | [Existing beta specification](impact-beta.md) | Opt-in score, formulas, coverage, calibration, backtest                      |
 | Development and troubleshooting | [Development](development.md)                 | Runtime, configuration, checks, API map, known limitations                   |
@@ -38,6 +38,7 @@ Baseline reviewed against the working tree on **21 October 2026**, including exi
 | `/stack-analysis`          | Select players, roles and heroes for a draft       | Stack analysis |
 | `/wrapped`                 | Redirect to the current year's Wrapped             | Wrapped        |
 | `/wrapped/[year]`          | Group and personal annual recap (`?player=`)       | Wrapped        |
+| `/wrapped/[year]/[player]` | Full-screen personal Wrapped story                 | Wrapped        |
 | `/2024-shareholder-report` | Historical report with group and personal sections | Dashboards     |
 | `/about`                   | Product explanation                                | Dashboards     |
 | `/leaderboard`             | Under-development placeholder                      | Dashboards     |

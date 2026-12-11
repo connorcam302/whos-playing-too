@@ -31,6 +31,8 @@ export type WrappedRow = {
 	deaths: number;
 	assists: number;
 	impact: number;
+	gpm: number | null;
+	heroDamage: number | null;
 };
 
 export type WrappedPlayerRef = {
@@ -159,6 +161,7 @@ export type WrappedPlayer = {
 	winStreak: WrappedStreak | null;
 	lossStreak: WrappedStreak | null;
 	soloGames: number;
+	partnerCount: number;
 	topPartners: WrappedPartner[];
 	bestPartner: WrappedPartner | null;
 	personas: WrappedPersona[];
@@ -460,6 +463,7 @@ const calculatePartners = (playerId: number, sides: ReturnType<typeof calculateS
 	}
 	const all = [...partners.values()];
 	return {
+		partnerCount: all.length,
 		soloGames,
 		topPartners: all
 			.slice()
@@ -614,6 +618,7 @@ const calculatePlayer = (
 		winStreak: streaks.winStreak,
 		lossStreak: streaks.lossStreak,
 		soloGames: partners.soloGames,
+		partnerCount: partners.partnerCount,
 		topPartners: partners.topPartners,
 		bestPartner: partners.bestPartner,
 		personas: calculatePersonas({

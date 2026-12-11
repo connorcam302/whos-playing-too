@@ -1,0 +1,595 @@
+// Personal Wrapped "story" data: player types, group rankings and personal facts.
+// Pure and deterministic; built from the same rows as the report in `wrapped.ts`.
+import {
+	getLocalParts,
+	type WrappedGame,
+	type WrappedPlayer,
+	type WrappedPlayerRef,
+	type WrappedReport,
+	type WrappedRow
+} from './wrapped';
+
+// People need this many games to be ranked against the group or given a type.
+export const STORY_POOL_GAMES = 10;
+export const STORY_BEST_MONTH_GAMES = 10;
+export const STORY_TYPE_THRESHOLD = 0.5;
+
+export type WrappedArchetypeKey =
+	| 'farmer'
+	| 'mid-menace'
+	| 'frontliner'
+	| 'playmaker'
+	| 'guardian'
+	| 'assassin'
+	| 'kamikaze'
+	| 'glass-cannon'
+	| 'closer'
+	| 'difference-maker'
+	| 'grinder'
+	| 'one-trick'
+	| 'hoarder'
+	| 'night-shift'
+	| 'lone-wolf'
+	| 'stack-captain'
+	| 'all-rounder'
+	| 'cameo';
+
+export type WrappedArchetype = {
+	key: WrappedArchetypeKey;
+	name: string;
+	tagline: string;
+	evidence: string;
+	score: number;
+};
+
+export type WrappedRankingKey =
+	| 'games'
+	| 'win-rate'
+	| 'impact'
+	| 'kills'
+	| 'deaths'
+	| 'assists'
+	| 'gpm'
+	| 'hero-damage'
+	| 'heroes';
+
+export type WrappedRanking = {
+	key: WrappedRankingKey;
+	label: string;
+	value: string;
+	rank: number;
+	of: number;
+	// 0 = lowest in the group, 1 = highest.
+	percentile: number;
+};
+
+export type WrappedStory = {
+	year: number;
+	isComplete: boolean;
+	dataThrough: number;
+	groupGames: number;
+	summary: WrappedPlayer;
+	firstGame: WrappedGame;
+	lastGame: WrappedGame;
+	busiestDay: { date: string; games: number; wins: number } | null;
+	bestMonth: { month: number; games: number; winRate: number } | null;
+	perGame: {
+		kills: number;
+		deaths: number;
+		assists: number;
+		gpm: number | null;
+		heroDamage: number | null;
+	};
+	topHeroHours: number;
+	partnerHours: number;
+	previous: { games: number; winRate: number; avgImpact: number } | null;
+	rankings: WrappedRanking[];
+	archetype: WrappedArchetype;
+};
+
+type Metrics = {
+	games: number;
+	winRate: number;
+	impact: number;
+	kills: number;
+	deaths: number;
+	assists: number;
+	gpm: number | null;
+	heroDamage: number | null;
+	heroes: number;
+	partners: number;
+	soloShare: number;
+	lateShare: number;
+	topHeroShare: number;
+	roleShares: Record<number, number>;
+};
+
+type Percentiles = Record<keyof Omit<Metrics, 'roleShares'>, number>;
+
+type ArchetypeDefinition = {
+	key: WrappedArchetypeKey;
+	name: string;
+	tagline: (player: WrappedPlayer) => string;
+	score: (metrics: Metrics, p: Percentiles) => number;
+	evidence: (metrics: Metrics, p: Percentiles, player: WrappedPlayer) => string;
+};
+
+const round = (value: number, decimals = 1) => {
+	const factor = 10 ** decimals;
+	return Math.round(value * factor) / factor;
+};
+const cap = (value: number) => Math.max(0, Math.min(1, value));
+const average = (values: number[]) =>
+	values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+const isWin = (row: WrappedRow) => row.team === row.winner;
+const chronological = (a: WrappedRow, b: WrappedRow) =>
+	a.startTime - b.startTime || a.matchId - b.matchId;
+const toRef = (row: WrappedRow): WrappedPlayerRef => ({
+	id: row.playerId,
+	username: row.username,
+	image: row.playerImage
+});
+const toGame = (row: WrappedRow): WrappedGame => ({
+	matchId: row.matchId,
+	startTime: row.startTime,
+	duration: row.duration,
+	won: isWin(row),
+	player: toRef(row),
+	hero: { id: row.heroId, name: row.heroName, img: row.heroImg },
+	role: row.role,
+	kills: row.kills,
+	deaths: row.deaths,
+	assists: row.assists,
+	impact: row.impact
+});
+
+// Share of the group strictly below a value: 1 is the top, 0 the bottom.
+export const percentileOf = (value: number, values: number[]) => {
+	if (values.length <= 1) return 0.5;
+	const below = values.filter((other) => other < value).length;
+	const equal = values.filter((other) => other === value).length - 1;
+	return (below + equal / 2) / (values.length - 1);
+};
+
+const rankOf = (value: number, values: number[]) =>
+	1 + values.filter((other) => other > value).length;
+
+const percentPhrase = (p: number) =>
+	p >= 0.999 ? 'more than anyone in the group' : `more than ${Math.round(p * 100)}% of the group`;
+
+const roleScore = (share: number, metric: number) => cap(0.5 * cap(share / 0.6) + 0.5 * metric);
+
+const archetypes: ArchetypeDefinition[] = [
+	{
+		key: 'farmer',
+		name: 'The Farmer',
+		tagline: () => 'Last hits first, questions later.',
+		score: (m, p) =>
+			m.roleShares[1] >= 0.35 && m.gpm !== null ? roleScore(m.roleShares[1], p.gpm) : 0,
+		evidence: (m) =>
+			`${Math.round(m.roleShares[1] * 100)}% of games at carry, ${Math.round(m.gpm ?? 0)} GPM`
+	},
+	{
+		key: 'mid-menace',
+		name: 'The Mid Menace',
+		tagline: () => 'Solo lane, solo ego.',
+		score: (m, p) => (m.roleShares[2] >= 0.35 ? roleScore(m.roleShares[2], p.kills) : 0),
+		evidence: (m) => `${Math.round(m.roleShares[2] * 100)}% of games in the mid lane`
+	},
+	{
+		key: 'frontliner',
+		name: 'The Frontliner',
+		tagline: () => 'First in. Last out, eventually.',
+		score: (m, p) =>
+			m.roleShares[3] >= 0.35 ? roleScore(m.roleShares[3], (p.deaths + p.assists) / 2) : 0,
+		evidence: (m) => `${Math.round(m.roleShares[3] * 100)}% of games on the offlane`
+	},
+	{
+		key: 'playmaker',
+		name: 'The Playmaker',
+		tagline: () => 'Smoke, gank, repeat.',
+		score: (m, p) => (m.roleShares[4] >= 0.35 ? roleScore(m.roleShares[4], p.assists) : 0),
+		evidence: (m) => `${Math.round(m.roleShares[4] * 100)}% of games as a soft support`
+	},
+	{
+		key: 'guardian',
+		name: 'The Guardian Angel',
+		tagline: () => 'Wards up, ego down.',
+		score: (m, p) => (m.roleShares[5] >= 0.35 ? roleScore(m.roleShares[5], p.assists) : 0),
+		evidence: (m) => `${Math.round(m.roleShares[5] * 100)}% of games as a hard support`
+	},
+	{
+		key: 'assassin',
+		name: 'The Assassin',
+		tagline: () => 'If it moves, it dies.',
+		score: (_, p) => p.kills * 0.9,
+		evidence: (m, p) => `${round(m.kills)} kills a game, ${percentPhrase(p.kills)}`
+	},
+	{
+		key: 'kamikaze',
+		name: 'The Kamikaze',
+		tagline: () => 'Death is just a long respawn timer.',
+		score: (_, p) => p.deaths * 0.88,
+		evidence: (m, p) => `${round(m.deaths)} deaths a game, ${percentPhrase(p.deaths)}`
+	},
+	{
+		key: 'glass-cannon',
+		name: 'The Glass Cannon',
+		tagline: () => 'All damage, no apologies.',
+		score: (m, p) => (m.heroDamage === null ? 0 : p.heroDamage * 0.88),
+		evidence: (m, p) =>
+			`${Math.round(m.heroDamage ?? 0).toLocaleString('en-GB')} hero damage a game, ${percentPhrase(p.heroDamage)}`
+	},
+	{
+		key: 'closer',
+		name: 'The Closer',
+		tagline: () => 'Wins more than anyone has a right to.',
+		score: (_, p) => p.winRate * 0.9,
+		evidence: (m, p) => `${round(m.winRate)}% win rate, ${percentPhrase(p.winRate)}`
+	},
+	{
+		key: 'difference-maker',
+		name: 'The Difference Maker',
+		tagline: () => 'Impact that carries the stack.',
+		score: (_, p) => p.impact * 0.9,
+		evidence: (m, p) => `${round(m.impact)} average impact, ${percentPhrase(p.impact)}`
+	},
+	{
+		key: 'grinder',
+		name: 'The Grinder',
+		tagline: () => 'Queue, play, repeat. All year.',
+		score: (_, p) => p.games * 0.9,
+		evidence: (m, p) => `${m.games.toLocaleString('en-GB')} games, ${percentPhrase(p.games)}`
+	},
+	{
+		key: 'one-trick',
+		name: 'The One-Trick',
+		tagline: (player) => `${player.topHeroes[0]?.name ?? 'One hero'} or nothing.`,
+		score: (m) => cap(m.topHeroShare / 0.3) * 0.95,
+		evidence: (m, _, player) =>
+			`${Math.round(m.topHeroShare * 100)}% of games on ${player.topHeroes[0]?.name ?? 'one hero'}`
+	},
+	{
+		key: 'hoarder',
+		name: 'The Hero Hoarder',
+		tagline: () => 'Gotta play them all.',
+		score: (_, p) => p.heroes * 0.88,
+		evidence: (m, p) => `${m.heroes} different heroes, ${percentPhrase(p.heroes)}`
+	},
+	{
+		key: 'night-shift',
+		name: 'The Night Shift',
+		tagline: () => 'The best games start after midnight.',
+		score: (m) => cap(m.lateShare / 0.3) * 0.92,
+		evidence: (m) => `${Math.round(m.lateShare * 100)}% of games started between midnight and 5am`
+	},
+	{
+		key: 'lone-wolf',
+		name: 'The Lone Wolf',
+		tagline: () => 'Solo queue, by choice.',
+		score: (m) => (m.soloShare >= 0.4 ? cap(m.soloShare / 0.6) * 0.9 : 0),
+		evidence: (m) => `${Math.round(m.soloShare * 100)}% of games without another tracked player`
+	},
+	{
+		key: 'stack-captain',
+		name: 'The Stack Captain',
+		tagline: () => 'Never queues alone.',
+		score: (m, p) => p.partners * (1 - m.soloShare) * 0.95,
+		evidence: (m) =>
+			`Played with ${m.partners} different people, ${Math.round((1 - m.soloShare) * 100)}% of games in a stack`
+	}
+];
+
+const allRounder = (player: WrappedPlayer): WrappedArchetype => ({
+	key: 'all-rounder',
+	name: 'The All-Rounder',
+	tagline: 'A bit of everything, done properly.',
+	evidence: `${player.totals.heroesPlayed} heroes across ${player.roles.length} positions`,
+	score: 0
+});
+
+const cameo = (player: WrappedPlayer): WrappedArchetype => ({
+	key: 'cameo',
+	name: 'The Cameo',
+	tagline: 'In, out, unforgettable.',
+	evidence: `${player.totals.games} ${player.totals.games === 1 ? 'game' : 'games'} this year`,
+	score: 0
+});
+
+export const ARCHETYPE_KEYS = [
+	...archetypes.map((archetype) => archetype.key),
+	'all-rounder',
+	'cameo'
+];
+
+const calculateMetrics = (player: WrappedPlayer, rows: WrappedRow[]): Metrics => {
+	const games = player.totals.games;
+	const gpmValues = rows.map((row) => row.gpm).filter((value): value is number => (value ?? 0) > 0);
+	const damageValues = rows
+		.map((row) => row.heroDamage)
+		.filter((value): value is number => (value ?? 0) > 0);
+	const roleShares: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+	for (const role of player.roles) roleShares[role.role] = role.games / games;
+
+	return {
+		games,
+		winRate: player.totals.winRate,
+		impact: player.totals.avgImpact,
+		kills: player.totals.kills / games,
+		deaths: player.totals.deaths / games,
+		assists: player.totals.assists / games,
+		gpm: gpmValues.length > 0 ? average(gpmValues) : null,
+		heroDamage: damageValues.length > 0 ? average(damageValues) : null,
+		heroes: player.totals.heroesPlayed,
+		partners: player.partnerCount,
+		soloShare: player.soloGames / games,
+		lateShare: player.hourly.slice(0, 5).reduce((sum, value) => sum + value, 0) / games,
+		topHeroShare: (player.topHeroes[0]?.games ?? 0) / games,
+		roleShares
+	};
+};
+
+const percentileKeys: (keyof Percentiles)[] = [
+	'games',
+	'winRate',
+	'impact',
+	'kills',
+	'deaths',
+	'assists',
+	'gpm',
+	'heroDamage',
+	'heroes',
+	'partners',
+	'soloShare',
+	'lateShare',
+	'topHeroShare'
+];
+
+const calculatePercentiles = (metrics: Metrics, pool: Metrics[]): Percentiles => {
+	const result = {} as Percentiles;
+	for (const key of percentileKeys) {
+		const value = metrics[key];
+		const values = pool
+			.map((entry) => entry[key])
+			.filter((entry): entry is number => entry !== null);
+		result[key] = value === null ? 0 : percentileOf(value, values);
+	}
+	return result;
+};
+
+// Greedy assignment: the strongest (player, type) pairs are claimed first so
+// that, where the scores allow it, everyone in the group gets a different type.
+export const assignArchetypes = (
+	candidates: { playerId: number; scores: { key: WrappedArchetypeKey; score: number }[] }[]
+) => {
+	const pairs = candidates
+		.flatMap((candidate) =>
+			candidate.scores.map((entry) => ({ playerId: candidate.playerId, ...entry }))
+		)
+		.filter((pair) => pair.score >= STORY_TYPE_THRESHOLD)
+		.sort(
+			(a, b) =>
+				b.score - a.score ||
+				ARCHETYPE_KEYS.indexOf(a.key) - ARCHETYPE_KEYS.indexOf(b.key) ||
+				a.playerId - b.playerId
+		);
+	const assigned = new Map<number, { key: WrappedArchetypeKey; score: number }>();
+	const taken = new Set<WrappedArchetypeKey>();
+
+	for (const pair of pairs) {
+		if (assigned.has(pair.playerId) || taken.has(pair.key)) continue;
+		assigned.set(pair.playerId, { key: pair.key, score: pair.score });
+		taken.add(pair.key);
+	}
+	// Anyone left keeps their own best type, even if someone else has it too.
+	for (const candidate of candidates) {
+		if (assigned.has(candidate.playerId)) continue;
+		const best = candidate.scores
+			.filter((entry) => entry.score >= STORY_TYPE_THRESHOLD)
+			.sort((a, b) => b.score - a.score)[0];
+		if (best) assigned.set(candidate.playerId, best);
+	}
+	return assigned;
+};
+
+const rankingDefinitions: {
+	key: WrappedRankingKey;
+	label: string;
+	pick: (metrics: Metrics) => number | null;
+	format: (value: number) => string;
+}[] = [
+	{
+		key: 'games',
+		label: 'Games played',
+		pick: (m) => m.games,
+		format: (v) => v.toLocaleString('en-GB')
+	},
+	{ key: 'win-rate', label: 'Win rate', pick: (m) => m.winRate, format: (v) => `${round(v)}%` },
+	{ key: 'impact', label: 'Average impact', pick: (m) => m.impact, format: (v) => `${round(v)}` },
+	{ key: 'kills', label: 'Kills a game', pick: (m) => m.kills, format: (v) => `${round(v)}` },
+	{ key: 'assists', label: 'Assists a game', pick: (m) => m.assists, format: (v) => `${round(v)}` },
+	{ key: 'deaths', label: 'Deaths a game', pick: (m) => m.deaths, format: (v) => `${round(v)}` },
+	{ key: 'gpm', label: 'Gold per minute', pick: (m) => m.gpm, format: (v) => `${Math.round(v)}` },
+	{
+		key: 'hero-damage',
+		label: 'Hero damage a game',
+		pick: (m) => m.heroDamage,
+		format: (v) => Math.round(v).toLocaleString('en-GB')
+	},
+	{ key: 'heroes', label: 'Heroes played', pick: (m) => m.heroes, format: (v) => `${v}` }
+];
+
+const calculateRankings = (metrics: Metrics, pool: Metrics[]): WrappedRanking[] =>
+	rankingDefinitions.flatMap((definition) => {
+		const value = definition.pick(metrics);
+		if (value === null) return [];
+		const values = pool
+			.map((entry) => definition.pick(entry))
+			.filter((entry): entry is number => entry !== null);
+		return [
+			{
+				key: definition.key,
+				label: definition.label,
+				value: definition.format(value),
+				rank: rankOf(value, values),
+				of: values.length,
+				percentile: round(percentileOf(value, values), 3)
+			}
+		];
+	});
+
+const calculateBusiestDay = (rows: WrappedRow[]) => {
+	const days = new Map<string, { games: number; wins: number }>();
+	for (const row of rows) {
+		const date = getLocalParts(row.startTime).date;
+		const entry = days.get(date) ?? { games: 0, wins: 0 };
+		entry.games += 1;
+		entry.wins += isWin(row) ? 1 : 0;
+		days.set(date, entry);
+	}
+	const best = [...days.entries()].sort(
+		(a, b) => b[1].games - a[1].games || a[0].localeCompare(b[0])
+	)[0];
+	return best && best[1].games > 1 ? { date: best[0], ...best[1] } : null;
+};
+
+const calculateBestMonth = (rows: WrappedRow[]) => {
+	const months = Array.from({ length: 12 }, () => ({ games: 0, wins: 0 }));
+	for (const row of rows) {
+		const month = months[getLocalParts(row.startTime).month];
+		month.games += 1;
+		month.wins += isWin(row) ? 1 : 0;
+	}
+	const best = months
+		.map((entry, month) => ({
+			month,
+			games: entry.games,
+			winRate: entry.games > 0 ? round((entry.wins / entry.games) * 100) : 0
+		}))
+		.filter((entry) => entry.games >= STORY_BEST_MONTH_GAMES)
+		.sort((a, b) => b.winRate - a.winRate || b.games - a.games)[0];
+	return best ?? null;
+};
+
+const groupBy = (rows: WrappedRow[]) => {
+	const map = new Map<number, WrappedRow[]>();
+	for (const row of rows) {
+		const entries = map.get(row.playerId) ?? [];
+		entries.push(row);
+		map.set(row.playerId, entries);
+	}
+	return map;
+};
+
+export const buildWrappedStories = ({
+	report,
+	rows,
+	previousRows
+}: {
+	report: WrappedReport;
+	rows: WrappedRow[];
+	previousRows: WrappedRow[] | null;
+}): Record<number, WrappedStory> => {
+	const rowsByPlayer = groupBy(rows);
+	const previousByPlayer = groupBy(previousRows ?? []);
+	const metricsByPlayer = new Map<number, Metrics>();
+	for (const player of report.players) {
+		metricsByPlayer.set(
+			player.player.id,
+			calculateMetrics(player, rowsByPlayer.get(player.player.id) ?? [])
+		);
+	}
+	const poolPlayers = report.players.filter((player) => player.totals.games >= STORY_POOL_GAMES);
+	const pool = poolPlayers.map((player) => metricsByPlayer.get(player.player.id)!);
+	const percentilesByPlayer = new Map(
+		poolPlayers.map((player) => [
+			player.player.id,
+			calculatePercentiles(metricsByPlayer.get(player.player.id)!, pool)
+		])
+	);
+	const assigned = assignArchetypes(
+		poolPlayers.map((player) => {
+			const metrics = metricsByPlayer.get(player.player.id)!;
+			const percentiles = percentilesByPlayer.get(player.player.id)!;
+			return {
+				playerId: player.player.id,
+				scores: archetypes.map((archetype) => ({
+					key: archetype.key,
+					score: round(archetype.score(metrics, percentiles), 3)
+				}))
+			};
+		})
+	);
+
+	const stories: Record<number, WrappedStory> = {};
+	for (const player of report.players) {
+		const playerRows = (rowsByPlayer.get(player.player.id) ?? []).slice().sort(chronological);
+		if (playerRows.length === 0) continue;
+		const metrics = metricsByPlayer.get(player.player.id)!;
+		const percentiles = percentilesByPlayer.get(player.player.id);
+		const pick = assigned.get(player.player.id);
+		const definition = pick
+			? archetypes.find((archetype) => archetype.key === pick.key)
+			: undefined;
+		const archetype: WrappedArchetype =
+			player.totals.games < STORY_POOL_GAMES || !percentiles
+				? cameo(player)
+				: definition && pick
+					? {
+							key: definition.key,
+							name: definition.name,
+							tagline: definition.tagline(player),
+							evidence: definition.evidence(metrics, percentiles, player),
+							score: pick.score
+						}
+					: allRounder(player);
+		const previous = previousByPlayer.get(player.player.id);
+		const previousWins = previous?.filter(isWin).length ?? 0;
+		const topHeroId = player.topHeroes[0]?.id;
+		const topPartnerId = player.topPartners[0]?.player.id;
+		const partnerSides = new Set(
+			topPartnerId === undefined
+				? []
+				: (rowsByPlayer.get(topPartnerId) ?? []).map((row) => `${row.matchId}:${row.team}`)
+		);
+		const partnerSeconds = playerRows
+			.filter((row) => partnerSides.has(`${row.matchId}:${row.team}`))
+			.reduce((sum, row) => sum + row.duration, 0);
+
+		stories[player.player.id] = {
+			year: report.year,
+			isComplete: report.period.isComplete,
+			dataThrough: report.period.dataThrough,
+			groupGames: report.group.totals.games,
+			summary: player,
+			firstGame: toGame(playerRows[0]),
+			lastGame: toGame(playerRows[playerRows.length - 1]),
+			busiestDay: calculateBusiestDay(playerRows),
+			bestMonth: calculateBestMonth(playerRows),
+			perGame: {
+				kills: round(metrics.kills),
+				deaths: round(metrics.deaths),
+				assists: round(metrics.assists),
+				gpm: metrics.gpm === null ? null : Math.round(metrics.gpm),
+				heroDamage: metrics.heroDamage === null ? null : Math.round(metrics.heroDamage)
+			},
+			topHeroHours: round(
+				playerRows
+					.filter((row) => row.heroId === topHeroId)
+					.reduce((sum, row) => sum + row.duration, 0) / 3600
+			),
+			partnerHours: round(partnerSeconds / 3600),
+			previous:
+				previous && previous.length > 0
+					? {
+							games: previous.length,
+							winRate: round((previousWins / previous.length) * 100),
+							avgImpact: round(average(previous.map((row) => row.impact)))
+						}
+					: null,
+			rankings: percentiles ? calculateRankings(metrics, pool) : [],
+			archetype
+		};
+	}
+	return stories;
+};

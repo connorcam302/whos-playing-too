@@ -36,7 +36,8 @@
 					{ id: 'calendar', label: 'Calendar' },
 					{ id: 'heroes', label: 'Heroes' },
 					{ id: 'stacks', label: 'Stacks' },
-					{ id: 'awards', label: 'Awards' }
+					{ id: 'awards', label: 'Awards' },
+					{ id: 'cards', label: 'Player cards' }
 				]
 			: [
 					{ id: 'you', label: 'Your year' },
@@ -151,13 +152,22 @@
 					</select>
 				</label>
 			{/if}
+			<div class="ml-auto flex flex-wrap gap-2">
+			{#if $currentPlayer !== null && report.players.some((entry) => entry.player.id === $currentPlayer)}
+				<a
+					href="/wrapped/{report.year}/{$currentPlayer}"
+					class="flex h-9 items-center gap-1.5 rounded-md bg-purple-500 px-3 font-display text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+					>Play your Wrapped</a
+				>
+			{/if}
 			<button
 				type="button"
 				onclick={copyLink}
-				class="ml-auto flex h-9 items-center gap-1.5 rounded-md border border-sky-500/60 px-3 text-sm text-sky-300 transition-colors hover:bg-sky-500/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+				class="flex h-9 items-center gap-1.5 rounded-md border border-sky-500/60 px-3 text-sm text-sky-300 transition-colors hover:bg-sky-500/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 			>
 				{#if copied}<Check class="h-4 w-4" /> Copied{:else}<Link class="h-4 w-4" /> Copy link{/if}
 			</button>
+			</div>
 		</div>
 
 		{#if report.group.totals.games > 0 && !missingSelection}

@@ -9,13 +9,16 @@ import {
 	type WrappedReport,
 	type WrappedRow
 } from '$lib/wrapped';
+import { buildWrappedStories, type WrappedStory } from '$lib/wrapped-story';
+
+type WrappedBundle = { report: WrappedReport; stories: Record<number, WrappedStory> };
 
 // Finished years never change, so they can be cached for much longer.
 const CURRENT_YEAR_CACHE_MS = 10 * 60 * 1000;
 const PAST_YEAR_CACHE_MS = 6 * 60 * 60 * 1000;
 
-const cache = new Map<number, { expiresAt: number; value: WrappedReport }>();
-const requests = new Map<number, Promise<WrappedReport>>();
+const cache = new Map<number, { expiresAt: number; value: WrappedBundle }>();
+const requests = new Map<number, Promise<WrappedBundle>>();
 
 const visiblePlayerFilter = () =>
 	hiddenFromAggregatePlayerIds.length > 0
@@ -42,7 +45,9 @@ const loadRows = async (start: number, end: number): Promise<WrappedRow[]> =>
 			kills: matchData.kills,
 			deaths: matchData.deaths,
 			assists: matchData.assists,
-			impact: matchData.impact
+			impact: matchData.impact,
+			gpm: matchData.goldPerMin,
+			heroDamage: matchData.heroDamage
 		})
 		.from(matchData)
 		.innerJoin(accounts, eq(accounts.accountId, matchData.playerId))
@@ -59,7 +64,7 @@ const loadRows = async (start: number, end: number): Promise<WrappedRow[]> =>
 			)
 		);
 
-const buildReport = async (year: number) => {
+const buildBundle = async (year: number): Promise<WrappedBundle> => {
 	const now = Date.now();
 	const nowSeconds = Math.floor(now / 1000);
 	const bounds = getWrappedYearBounds(year);
@@ -75,19 +80,20 @@ const buildReport = async (year: number) => {
 		year > WRAPPED_FIRST_YEAR ? loadRows(previous.start, previousEnd) : Promise.resolve(null)
 	]);
 
-	return buildWrappedReport({ year, rows, previousRows, now });
+	const report = buildWrappedReport({ year, rows, previousRows, now });
+	return { report, stories: buildWrappedStories({ report, rows, previousRows }) };
 };
 
-export const getWrappedReport = async (year: number): Promise<WrappedReport> => {
+const getWrappedBundle = async (year: number): Promise<WrappedBundle> => {
 	const cached = cache.get(year);
 	if (cached && cached.expiresAt > Date.now()) return cached.value;
 
 	const pending = requests.get(year);
 	if (pending) return await pending;
 
-	const request = buildReport(year)
+	const request = buildBundle(year)
 		.then((value) => {
-			const lifetime = value.period.isComplete ? PAST_YEAR_CACHE_MS : CURRENT_YEAR_CACHE_MS;
+			const lifetime = value.report.period.isComplete ? PAST_YEAR_CACHE_MS : CURRENT_YEAR_CACHE_MS;
 			cache.set(year, { expiresAt: Date.now() + lifetime, value });
 			return value;
 		})
@@ -95,3 +101,11 @@ export const getWrappedReport = async (year: number): Promise<WrappedReport> => 
 	requests.set(year, request);
 	return await request;
 };
+
+export const getWrappedReport = async (year: number): Promise<WrappedReport> =>
+	(await getWrappedBundle(year)).report;
+
+export const getWrappedStory = async (
+	year: number,
+	playerId: number
+): Promise<WrappedStory | null> => (await getWrappedBundle(year)).stories[playerId] ?? null;
