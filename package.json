@@ -2,7 +2,12 @@
 	"name": "whos-playing-too",
 	"version": "0.0.1",
 	"private": true,
+	"engines": {
+		"npm": "please-use-bun",
+		"bun": ">=1"
+	},
 	"scripts": {
+		"preinstall": "case \"$npm_config_user_agent\" in bun/*) ;; *) echo \"This repository uses Bun. Run: bun install\" >&2; exit 1;; esac",
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",

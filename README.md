@@ -24,7 +24,7 @@ To run this project locally, follow these steps:
 
 1. Clone this repository to your local machine.
 2. Navigate to the project directory.
-3. Install dependencies with `bun install --frozen-lockfile`.
+3. Install dependencies with `bun install --frozen-lockfile`. npm, pnpm and Yarn installs are blocked; this repository uses Bun only.
 4. Copy `.env.sample` to `.env` and fill variables (preserve an existing `.env`).
 5. Run the development server using `bun run dev`.
 6. Access the website locally at `http://localhost:5173`.
