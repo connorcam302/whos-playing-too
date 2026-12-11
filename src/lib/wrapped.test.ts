@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+	getLatestWrappedYear,
 	getWrappedPromoYear,
 	buildWrappedReport,
 	calculateStreaks,
@@ -46,6 +47,19 @@ test('year bounds use UTC calendar years', () => {
 	assert.equal(isValidWrappedYear(2027, now), false);
 	assert.equal(isValidWrappedYear(2020, now), false);
 	assert.equal(isValidWrappedYear(2025.5, now), false);
+});
+
+test('a year opens on 1 December, UK time', () => {
+	const november = Date.UTC(2026, 10, 30, 23, 59);
+	assert.equal(getLatestWrappedYear(november), 2025);
+	assert.equal(isValidWrappedYear(2026, november), false);
+	assert.equal(isValidWrappedYear(2025, november), true);
+	const december = Date.UTC(2026, 11, 1, 0, 0);
+	assert.equal(getLatestWrappedYear(december), 2026);
+	assert.equal(isValidWrappedYear(2026, december), true);
+	// January keeps the finished year and does not open the new one.
+	assert.equal(getLatestWrappedYear(Date.UTC(2027, 0, 1, 0, 0)), 2026);
+	assert.equal(getLatestWrappedYear(Date.UTC(2027, 6, 1)), 2026);
 });
 
 test('local parts follow UK time including daylight saving', () => {

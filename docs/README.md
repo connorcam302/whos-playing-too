@@ -36,7 +36,7 @@ Baseline reviewed against the working tree on **21 October 2026**, including exi
 | `/roles`                               | Monthly position rankings                          | Rankings       |
 | `/records`                             | Group record boards                                | Records        |
 | `/stack-analysis`                      | Select players, roles and heroes for a draft       | Stack analysis |
-| `/wrapped`                             | Redirect to the current year's Wrapped             | Wrapped        |
+| `/wrapped`                             | Redirect to the latest open year's Wrapped         | Wrapped        |
 | `/wrapped/[year]`                      | Group and personal annual recap (`?player=`)       | Wrapped        |
 | `/wrapped/[year]/[player]`             | Full-screen personal Wrapped story                 | Wrapped        |
 | `/wrapped/[year]/[player]/card.png`    | Wrapped share card (link preview image)            | Wrapped        |

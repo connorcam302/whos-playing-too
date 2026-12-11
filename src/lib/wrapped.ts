@@ -202,10 +202,16 @@ export const getWrappedYearBounds = (year: number) => ({
 	end: Date.UTC(year + 1, 0, 1) / 1000
 });
 
-export const getCurrentWrappedYear = (now = Date.now()) => new Date(now).getUTCFullYear();
+// A year's Wrapped opens on 1 December of that year (UK time). Before then the
+// latest available year is the previous one.
+export const getLatestWrappedYear = (now = Date.now()) => {
+	const parts = getLocalParts(Math.floor(now / 1000));
+	const year = Number(parts.date.slice(0, 4));
+	return parts.month === 11 ? year : year - 1;
+};
 
 export const isValidWrappedYear = (year: number, now = Date.now()) =>
-	Number.isInteger(year) && year >= WRAPPED_FIRST_YEAR && year <= getCurrentWrappedYear(now);
+	Number.isInteger(year) && year >= WRAPPED_FIRST_YEAR && year <= getLatestWrappedYear(now);
 
 const localPartsFormatter = new Intl.DateTimeFormat('en-GB', {
 	timeZone: WRAPPED_TIME_ZONE,

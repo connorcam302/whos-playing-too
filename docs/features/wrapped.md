@@ -8,10 +8,12 @@ Wrapped is not in the site navigation. During December (UK time) the home page s
 
 ## Routes and URL state
 
+**When a year opens.** A year's Wrapped becomes available on 1 December of that year, UK time (`getLatestWrappedYear` in `src/lib/wrapped.ts`). Before then the latest open year is the previous one: `/wrapped` redirects there, the year links stop at it, and every route for the unopened year (recap, stories, cards and summary images) returns 404 through `isValidWrappedYear`. During December the year shows as year to date; from January it is complete.
+
 | Route                                  | Behavior                                                                               |
 | -------------------------------------- | -------------------------------------------------------------------------------------- |
-| `/wrapped`                             | 307 redirect to the current UTC year, keeping the query string                         |
-| `/wrapped/[year]`                      | Group report for that year; 404 for non-four-digit years, before 2021 or in the future |
+| `/wrapped`                             | 307 redirect to the latest open year, keeping the query string                         |
+| `/wrapped/[year]`                      | Group report for that year; 404 for non-four-digit years, before 2021 or not yet open  |
 | `/wrapped/[year]?player=N`             | Opens the personal report for internal player ID `N`                                   |
 | `/wrapped/[year]/[player]`             | Full-screen personal story; 404 for an invalid year or a player with no eligible games |
 | `/wrapped/[year]/[player]/card.png`    | 1200×630 PNG share card used as the story's link preview; same 404 rules               |

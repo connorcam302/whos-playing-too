@@ -1,8 +1,8 @@
 import { redirect } from '@sveltejs/kit';
-import { getCurrentWrappedYear } from '$lib/wrapped';
+import { getLatestWrappedYear } from '$lib/wrapped';
 
 export const load = async ({ url }) => {
-	const target = new URL(`/wrapped/${getCurrentWrappedYear()}`, url);
+	const target = new URL(`/wrapped/${getLatestWrappedYear()}`, url);
 	target.search = url.search;
 	redirect(307, `${target.pathname}${target.search}`);
 };
