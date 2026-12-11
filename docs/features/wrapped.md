@@ -12,10 +12,14 @@ An annual recap of the group's Dota year, plus a personal recap for each tracked
 | `/wrapped/[year]/[player]`             | Full-screen personal story; 404 for an invalid year or a player with no eligible games |
 | `/wrapped/[year]/[player]/card.png`    | 1200×630 PNG share card used as the story's link preview; same 404 rules               |
 | `/wrapped/[year]/[player]/summary.png` | 1080×1350 PNG summary card to download or share (`?download` to save); same 404 rules  |
+| `/wrapped/[year]/group`                | Full-screen group story; 404 for an invalid year or a year with no eligible games      |
+| `/wrapped/[year]/group/summary.png`    | 1080×1350 PNG group summary card, also the group story's link preview; same 404 rules  |
 
 The Group/Personal switch and the player select update `?player` with `replaceState`. They do not reload, because the server already sends every person's personal summary. **Personal** preselects the current-player preference (`whos-playing:current-player`) when that person has games, otherwise the first player alphabetically. An unknown or ineligible `?player` shows an inline empty state. The year links keep the selected player. **Copy link** copies the current URL.
 
 There are three ways into a personal story. The group view ends with a **Pick a card** chapter: a face-down card for every player, with the current player first and marked "You". The personal breakdown opens with a **Play {name}'s Wrapped** banner. The header shows **Play your Wrapped** when the current-player preference has games that year. Closing the story (✕ or Escape) returns to `/wrapped/[year]?player=N`.
+
+The group story opens from **Play the group's Wrapped** in the `/wrapped/[year]` header, shown when the year has games. Its static `group` segment takes precedence over `[player]`, and closing it returns to `/wrapped/[year]`.
 
 ## Population
 
@@ -118,6 +122,24 @@ On the slide the main card sits raised in the middle, between the two side cards
 
 **Comparison with last year.** The story's `previous` is the same player's games, win rate and average impact over the same span used by the group comparison: the whole previous year, or the same elapsed span for the current year.
 
+## Group story
+
+Calculations: `buildWrappedGroupStory` in `src/lib/wrapped-group-story.ts`, tested by `src/lib/wrapped-group-story.test.ts`. It uses the same eligible rows as the report, plus the unfiltered side rows (see `loadSideRows`) for the best game's teammates. It returns `null` for a year with no rows. Presentation: `GroupStory.svelte` in `src/lib/components/wrapped/story`, which reuses the personal story's deck, `?slide=` URLs, hover tooltips and celebrations.
+
+Slides, in order (a slide with no data is skipped): Intro, By the numbers, Where it began (first and latest game), Our season (calendar), Dota night (weekdays and start hours), The roster, Our heroes, Weapon and curse, Positions, Better together? (stacks), Civil war, Game of the year, The awards (face-down cards; **Reveal all** flips them), Roll call (each player's type, linking to their story), Share it and That's a wrap.
+
+Metric definitions:
+
+- **Games and sides.** Games are distinct matches. Wins, losses and win rates count sides (`matchId` + team), so a match with tracked players on both teams counts one win and one loss. This applies to the calendar, weekday and hour tooltips, heroes, positions and stack sizes.
+- **Sums.** Kills, deaths, assists and hero damage add up every eligible appearance. **Gold earned** is an estimate: GPM × duration ÷ 60 for appearances with stored GPM.
+- **Calendar.** Days are UK calendar days. **Active days** have at least one game; the **day run** is the longest run of consecutive active days; the **busiest day** has the most games.
+- **Roster.** Every eligible player by games, with win rate, hours, average impact, player type, foil and most-played hero.
+- **Weapon and curse.** The best and worst win rates among heroes the group picked at least `GROUP_HERO_GAMES` (20) times. With no hero at that threshold the slide is skipped.
+- **Positions.** Picks and win rate per position, and the player who played each most.
+- **Stacks.** Win rate by the number of tracked players on a side (solo to five), the most-played lineups of two or more, and the best duo from the report.
+- **Civil war.** Matches with tracked players on both teams, a win/loss table per player (top six shown) and the latest such match.
+- **Game of the year.** The highest-impact appearance, with its teammates, plus the fastest win and the longest game.
+
 ## Hero art
 
 Asset URLs are derived from the hero image slug in `src/lib/hero-assets.ts` (Valve's CDN: crops, icons and renders).
@@ -127,23 +149,25 @@ Asset URLs are derived from the hero image slug in `src/lib/hero-assets.ts` (Val
 
 ## Share images
 
-There are two images, both from `src/lib/server/wrapped-card.ts`.
+There are three images, all from `src/lib/server/wrapped-card.ts`.
 
 **Summary card.** `summary.png/+server.ts` renders a 1080×1350 (4:5) PNG with `renderWrappedSummary`: the player, type and tagline, games, hours, win rate and impact, the top five heroes with crops, games and win rates, top position, best win run, most frequent partner, the side cards, and the site address. The address comes from `BASE_URL` (falling back to the request origin), without its scheme. `?download` adds a `Content-Disposition: attachment` header named `wrapped-{year}-{player}.png`. The Share it slide loads it with `?v={dataThrough}` so new games bust browser caches. **Share card** fetches the PNG and passes it to the Web Share API; it appears only where `navigator.canShare` accepts an image file, otherwise **Download** is the main action.
+
+**Group summary card.** `group/summary.png/+server.ts` renders a 1080×1350 PNG with `renderWrappedGroupSummary`: the first eight roster avatars, games, hours, win rate, kills, heroes played and active days, the five most-picked heroes with crops, the best duo, the civil-war leader (or the busiest day when there were none), the first three awards and the site address. `?download` names it `wrapped-{year}-group.png`. The group story's Share it slide and its Open Graph tags use it; its accent comes from the most-picked hero.
 
 **Link preview card.** `card.png/+server.ts` renders a 1200×630 PNG with `renderWrappedCard` (`src/lib/server/wrapped-card.ts`): the hero crop, player type, avatar, a foil badge if earned and four stats, in Satori (to SVG) then sharp (to PNG). Poppins SemiBold and Black are bundled in `src/lib/server/fonts` under the SIL Open Font License (`OFL.txt`) and read with `read()` from `$app/server`. Images are fetched with a 4-second timeout and left out on failure.
 
 The story page sets Open Graph and Twitter `summary_large_image` tags pointing at the card, so a pasted story link shows the card in Discord and similar apps. Previews need absolute URLs: the page builds them from `BASE_URL` (trailing slashes removed) and falls back to the request origin. Set `BASE_URL` to the public site address in production, or the preview may point at an internal host.
 
-Rendered PNGs of both kinds share an in-process LRU of 100 entries keyed by image type, year, player and the data's last game (and the site address for the summary), and served with `Cache-Control: public, max-age=86400` for finished years and `max-age=600` for the current year.
+Rendered PNGs of both kinds share an in-process LRU of 100 entries keyed by image type, year, player (none for the group card) and the data's last game (and the site address for the summary), and served with `Cache-Control: public, max-age=86400` for finished years and `max-age=600` for the current year.
 
 ## Caching and failure modes
 
-`getWrappedReport(year)` and `getWrappedStory(year, playerId)` share one cached bundle per year (the report plus every story). It is cached in process: 10 minutes for the current year and 6 hours for a finished year. Concurrent requests for a year share one build. Newly scraped games can therefore take up to 10 minutes to appear, and the cache resets on restart. A database failure fails the page load (SvelteKit error page), because there is no partial report. A year with no eligible rows renders an empty state. The payload holds every person's summary, which is fine at the group's size. If the number of tracked people grows a lot, move to loading per person.
+`getWrappedReport(year)`, `getWrappedStory(year, playerId)` and `getWrappedGroupStory(year)` share one cached bundle per year (the report, every story and the group story). It is cached in process: 10 minutes for the current year and 6 hours for a finished year. Concurrent requests for a year share one build. Newly scraped games can therefore take up to 10 minutes to appear, and the cache resets on restart. A database failure fails the page load (SvelteKit error page), because there is no partial report. A year with no eligible rows renders an empty state. The payload holds every person's summary, which is fine at the group's size. If the number of tracked people grows a lot, move to loading per person.
 
 ## Presentation
 
-Components are in `src/lib/components/wrapped`: `Chapter`, `HeadlineStat`, `MonthBars`, `HourStrip`, `HeroList`, `GameCard`, `AwardCard`, `CardDeck`, and the two view compositions. Story components (`StoryDeck`, `StorySlide`, `PlayerCard`, `HeroRender`, `HeroTicker`, `HeroMosaic`, `YearHeatmap`, `Sparks`, `CountUp`) are in `story/`.
+Components are in `src/lib/components/wrapped`: `Chapter`, `HeadlineStat`, `MonthBars`, `HourStrip`, `HeroList`, `GameCard`, `AwardCard`, `CardDeck`, and the two view compositions. Story components (`StoryDeck`, `StorySlide`, `PlayerCard`, `HeroRender`, `HeroTicker`, `HeroMosaic`, `YearHeatmap`, `Sparks`, `CountUp`, plus `GroupStory`, `SideCard` and `AwardFlip` for the group story) are in `story/`. `CountUp` takes an optional `format` (the group story uses compact numbers such as 51.1m).
 
 - The page is a vertical scroll of numbered, bordered chapter panels with anchor navigation. It does not auto-advance like a "stories" format, so users keep control and keyboard access.
 - Charts are CSS bars, each with a screen-reader-only data table.
@@ -156,7 +180,7 @@ Components are in `src/lib/components/wrapped`: `Chapter`, `HeadlineStat`, `Mont
 ## Verification
 
 ```bash
-bun test src/lib/wrapped.test.ts src/lib/wrapped-story.test.ts
+bun test src/lib/wrapped.test.ts src/lib/wrapped-story.test.ts src/lib/wrapped-group-story.test.ts
 ```
 
-For UI changes, check the group and personal views; the story with keyboard, tap, swipe and reduced motion; a short phone screen (360×640) for slide scrolling; Safari and Chrome for the animated renders; `/wrapped/[year]/[player]/card.png` and `summary.png` for the share images; hover and tap tooltips on the calendar, hours, hero pool, rankings and streaks; `?player` with an unknown ID, a year with no data, the current (year-to-date) year, and a phone-width layout. Live numbers need the configured database. You can reconcile a group total with `/stats` filtered to the same dates.
+For UI changes, check the group and personal views; the story with keyboard, tap, swipe and reduced motion; a short phone screen (360×640) for slide scrolling; Safari and Chrome for the animated renders; `/wrapped/[year]/[player]/card.png`, `summary.png` and `/wrapped/[year]/group/summary.png` for the share images; every slide of `/wrapped/[year]/group`; hover and tap tooltips on the calendar, hours, hero pool, rankings and streaks; `?player` with an unknown ID, a year with no data, the current (year-to-date) year, and a phone-width layout. Live numbers need the configured database. You can reconcile a group total with `/stats` filtered to the same dates.

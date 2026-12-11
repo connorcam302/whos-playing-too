@@ -706,9 +706,9 @@ const calculateHourlyWins = (rows: WrappedRow[]) => {
 };
 
 // Tracked teammates: other rows on the same side of the same match.
-const sideKey = (row: WrappedSideRow) => `${row.matchId}:${row.team}`;
+export const sideKey = (row: WrappedSideRow) => `${row.matchId}:${row.team}`;
 
-const groupSides = <T extends WrappedSideRow>(rows: T[]) => {
+export const groupSides = <T extends WrappedSideRow>(rows: T[]) => {
 	const sides = new Map<string, T[]>();
 	for (const row of rows) {
 		const entries = sides.get(sideKey(row)) ?? [];
@@ -718,7 +718,10 @@ const groupSides = <T extends WrappedSideRow>(rows: T[]) => {
 	return sides;
 };
 
-const toStoryGame = (row: WrappedRow, sides: Map<string, WrappedSideRow[]>): WrappedStoryGame => {
+export const toStoryGame = (
+	row: WrappedRow,
+	sides: Map<string, WrappedSideRow[]>
+): WrappedStoryGame => {
 	const mates = new Map<number, WrappedPlayerRef>();
 	for (const other of sides.get(sideKey(row)) ?? []) {
 		if (other.playerId !== row.playerId) mates.set(other.playerId, toRef(other));

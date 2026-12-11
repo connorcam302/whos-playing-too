@@ -6,18 +6,18 @@ Baseline reviewed against the working tree on **21 October 2026**, including exi
 
 ## Choose a guide
 
-| Area                            | Guide                                         | Covers                                                                       |
-| ------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------- |
-| Architecture and shared rules   | [Architecture](architecture.md)               | Accounts, stored data, providers, visibility, preferences, assets            |
-| Home and analytics              | [Dashboards](features/dashboards.md)          | Recent games, refresh, weekly digest, awards, group stats, comparison        |
-| Match browsing and analysis     | [Matches](features/matches.md)                | Filters, query builder, pagination, modal, full analysis, role edits         |
-| Player profiles                 | [Players](features/players.md)                | Tabs, overview, accounts, hero pool, ownership, records, teammates           |
-| Hero and role rankings          | [Rankings](features/rankings.md)              | Hero score, calibration, ownership, history, monthly roles, MMR, diagnostics |
-| Records                         | [Records](features/records.md)                | Categories, defaults, URL filters, match versus performance records, streaks |
-| Annual recap                    | [Wrapped](features/wrapped.md)                | Group recap, personal story, player types, awards, share card, caching       |
-| Stack builder                   | [Stack analysis](features/stack-analysis.md)  | Draft slots, recommendations, estimates, player weights                      |
-| Impact beta                     | [Existing beta specification](impact-beta.md) | Opt-in score, formulas, coverage, calibration, backtest                      |
-| Development and troubleshooting | [Development](development.md)                 | Runtime, configuration, checks, API map, known limitations                   |
+| Area                            | Guide                                         | Covers                                                                             |
+| ------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Architecture and shared rules   | [Architecture](architecture.md)               | Accounts, stored data, providers, visibility, preferences, assets                  |
+| Home and analytics              | [Dashboards](features/dashboards.md)          | Recent games, refresh, weekly digest, awards, group stats, comparison              |
+| Match browsing and analysis     | [Matches](features/matches.md)                | Filters, query builder, pagination, modal, full analysis, role edits               |
+| Player profiles                 | [Players](features/players.md)                | Tabs, overview, accounts, hero pool, ownership, records, teammates                 |
+| Hero and role rankings          | [Rankings](features/rankings.md)              | Hero score, calibration, ownership, history, monthly roles, MMR, diagnostics       |
+| Records                         | [Records](features/records.md)                | Categories, defaults, URL filters, match versus performance records, streaks       |
+| Annual recap                    | [Wrapped](features/wrapped.md)                | Group recap, group and personal stories, player types, awards, share card, caching |
+| Stack builder                   | [Stack analysis](features/stack-analysis.md)  | Draft slots, recommendations, estimates, player weights                            |
+| Impact beta                     | [Existing beta specification](impact-beta.md) | Opt-in score, formulas, coverage, calibration, backtest                            |
+| Development and troubleshooting | [Development](development.md)                 | Runtime, configuration, checks, API map, known limitations                         |
 
 ## Route inventory
 
@@ -41,6 +41,8 @@ Baseline reviewed against the working tree on **21 October 2026**, including exi
 | `/wrapped/[year]/[player]`             | Full-screen personal Wrapped story                 | Wrapped        |
 | `/wrapped/[year]/[player]/card.png`    | Wrapped share card (link preview image)            | Wrapped        |
 | `/wrapped/[year]/[player]/summary.png` | Wrapped summary card to download or share          | Wrapped        |
+| `/wrapped/[year]/group`                | Full-screen group Wrapped story                    | Wrapped        |
+| `/wrapped/[year]/group/summary.png`    | Group Wrapped summary card (and link preview)      | Wrapped        |
 | `/2024-shareholder-report`             | Historical report with group and personal sections | Dashboards     |
 | `/about`                               | Product explanation                                | Dashboards     |
 | `/leaderboard`                         | Under-development placeholder                      | Dashboards     |

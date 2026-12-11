@@ -9,9 +9,11 @@
 		decimals?: number;
 		suffix?: string;
 		duration?: number;
+		// Formats the shown number, e.g. compact "1.2m"; defaults to en-GB digits.
+		format?: (value: number) => string;
 	};
 
-	let { value, decimals = 0, suffix = '', duration = 1400 }: Props = $props();
+	let { value, decimals = 0, suffix = '', duration = 1400, format }: Props = $props();
 
 	const tween = new Tween(0, { easing: cubicOut });
 
@@ -20,14 +22,16 @@
 	});
 
 	let display = $derived(
-		tween.current.toLocaleString('en-GB', {
-			minimumFractionDigits: decimals,
-			maximumFractionDigits: decimals
-		})
+		format
+			? format(Math.round(tween.current))
+			: tween.current.toLocaleString('en-GB', {
+					minimumFractionDigits: decimals,
+					maximumFractionDigits: decimals
+				})
 	);
 </script>
 
 <span class="tabular-nums" aria-hidden="true">{display}{suffix}</span>
 <span class="sr-only"
-	>{value.toLocaleString('en-GB', { maximumFractionDigits: decimals })}{suffix}</span
+	>{format ? format(value) : value.toLocaleString('en-GB', { maximumFractionDigits: decimals })}{suffix}</span
 >

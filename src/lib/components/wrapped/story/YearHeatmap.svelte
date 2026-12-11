@@ -6,11 +6,12 @@
 		year: number;
 		daily: number[];
 		dailyWins: number[];
+		dailyLosses?: number[];
 		// Unix seconds of the last moment covered; days after it have not happened yet.
 		dataThrough: number;
 	};
 
-	let { year, daily, dailyWins, dataThrough }: Props = $props();
+	let { year, daily, dailyWins, dailyLosses, dataThrough }: Props = $props();
 
 	const dayLabel = (index: number) =>
 		new Date(Date.UTC(year, 0, 1 + index)).toLocaleDateString('en-GB', {
@@ -73,7 +74,7 @@
 		</div>
 		{#snippet tip(day: number)}
 			<p class="font-semibold text-white">{dayLabel(day)}</p>
-			<WinLoss games={daily[day]} wins={dailyWins[day]} />
+			<WinLoss games={daily[day]} wins={dailyWins[day]} losses={dailyLosses?.[day]} />
 		{/snippet}
 	</HoverTip>
 	<figcaption class="text-xs text-zinc-400">

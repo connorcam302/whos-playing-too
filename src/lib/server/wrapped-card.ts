@@ -11,6 +11,7 @@ import { heroColours } from '$lib/data/heroColours';
 import { getHeroCrop, getHeroSlug } from '$lib/hero-assets';
 import { getRoleName } from '$lib/functions';
 import type { WrappedStory } from '$lib/wrapped-story';
+import type { WrappedGroupStory } from '$lib/wrapped-group-story';
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
@@ -446,3 +447,157 @@ export const renderWrappedSummary = (story: WrappedStory, site: string) =>
 		]);
 		return buildSummary(story, { avatar, partner, crops }, accentOf(story), site);
 	});
+
+const groupAccentOf = (story: WrappedGroupStory) => {
+	const slug = getHeroSlug(story.heroPool.toSorted((a, b) => b.games - a.games)[0]?.img);
+	return (slug && heroColours[slug]) || '#a855f7';
+};
+
+const compactNumber = (value: number) =>
+	value.toLocaleString('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
+
+const buildGroupSummary = (
+	story: WrappedGroupStory,
+	images: { crops: (string | null)[]; avatars: (string | null)[]; duo: (string | null)[] },
+	heroes: WrappedGroupStory['heroPool'][number][],
+	accent: string,
+	site: string
+) => {
+	const totals = story.totals;
+	const roster = story.roster.slice(0, 8);
+	const duo = story.bestDuo;
+	const civil = story.civilWars.standings[0];
+	const awards = story.awards.slice(0, 3);
+
+	return el(
+		'div',
+		{
+			width: SUMMARY_WIDTH,
+			height: SUMMARY_HEIGHT,
+			flexDirection: 'column',
+			padding: '64px 72px',
+			backgroundColor: '#0b0d11',
+			backgroundImage: `radial-gradient(circle at 90% 0%, ${accent}55, transparent 50%), radial-gradient(circle at 0% 100%, ${accent}33, transparent 45%)`,
+			fontFamily: 'Poppins',
+			color: '#f4f4f5'
+		},
+		[
+			el(
+				'div',
+				{ fontSize: 22, fontWeight: 600, letterSpacing: 6, color: accent },
+				`WHOS-PLAYING · WRAPPED ${story.year}${story.isComplete ? '' : ' SO FAR'}`
+			),
+			el('div', { marginTop: 36, fontSize: 84, fontWeight: 900, lineHeight: 1 }, 'The group'),
+			el(
+				'div',
+				{ marginTop: 22, gap: 10 },
+				roster.map((member, index) =>
+					images.avatars[index]
+						? el('img', { width: 72, height: 72, borderRadius: 18 }, undefined, {
+								src: images.avatars[index],
+								width: 72,
+								height: 72
+							})
+						: el(
+								'div',
+								{
+									width: 72,
+									height: 72,
+									borderRadius: 18,
+									backgroundColor: 'rgba(255,255,255,0.08)',
+									alignItems: 'center',
+									justifyContent: 'center',
+									fontSize: 28,
+									fontWeight: 900
+								},
+								member.player.username.slice(0, 1).toUpperCase()
+							)
+				)
+			),
+			el('div', { gap: 20, marginTop: 40 }, [
+				summaryStat('Games', totals.games.toLocaleString('en-GB'), '#f4f4f5'),
+				summaryStat('Hours', Math.round(totals.hours).toLocaleString('en-GB'), '#f4f4f5'),
+				summaryStat('Win rate', `${Math.round(totals.winRate)}%`, accent)
+			]),
+			el('div', { gap: 20, marginTop: 20 }, [
+				summaryStat('Kills', compactNumber(story.sums.kills), '#f4f4f5'),
+				summaryStat('Heroes', `${totals.heroesPlayed}`, '#f4f4f5'),
+				summaryStat('Days played', `${story.activeDays}`, accent)
+			]),
+			el(
+				'div',
+				{ marginTop: 40, fontSize: 20, fontWeight: 600, letterSpacing: 4, color: '#71717a' },
+				'MOST PICKED'
+			),
+			el(
+				'div',
+				{ gap: 14, marginTop: 16 },
+				heroes.map((hero, index) =>
+					el('div', { flexDirection: 'column', flex: 1, gap: 8 }, [
+						images.crops[index]
+							? el(
+									'img',
+									{ width: 170, height: 96, borderRadius: 14, objectFit: 'cover' },
+									undefined,
+									{ src: images.crops[index], width: 170, height: 96 }
+								)
+							: el('div', {
+									width: 170,
+									height: 96,
+									borderRadius: 14,
+									backgroundColor: 'rgba(255,255,255,0.05)'
+								}),
+						el('div', { fontSize: 22, fontWeight: 900 }, hero.name),
+						el(
+							'div',
+							{ fontSize: 18, fontWeight: 600, color: '#a1a1aa' },
+							`${hero.games} picks · ${Math.round((hero.wins / Math.max(hero.games, 1)) * 100)}%`
+						)
+					])
+				)
+			),
+			el('div', { gap: 24, marginTop: 40 }, [
+				duo
+					? fact(
+							'Best duo',
+							duo.players.map((player) => player.username).join(' + '),
+							images.duo[0]
+						)
+					: null,
+				civil && story.civilWars.games > 0
+					? fact('Civil war champion', `${civil.player.username} (${civil.wins}–${civil.losses})`)
+					: fact('Busiest day', story.busiestDay ? `${story.busiestDay.games} games` : '—')
+			]),
+			el(
+				'div',
+				{ gap: 24, marginTop: 28 },
+				awards.map((award) => fact(award.title, award.player.username))
+			),
+			el('div', { marginTop: 'auto', justifyContent: 'flex-end' }, [
+				el('div', { fontSize: 22, fontWeight: 600, color: '#52525b' }, site)
+			])
+		]
+	);
+};
+
+export const renderWrappedGroupSummary = (story: WrappedGroupStory, site: string) =>
+	renderPng(
+		`group-summary:${story.year}:${story.dataThrough}:${site}`,
+		SUMMARY_WIDTH,
+		SUMMARY_HEIGHT,
+		async () => {
+			const heroes = story.heroPool.toSorted((a, b) => b.games - a.games).slice(0, 5);
+			const roster = story.roster.slice(0, 8);
+			const [crops, avatars, duo] = await Promise.all([
+				Promise.all(
+					heroes.map((hero) => {
+						const slug = getHeroSlug(hero.img);
+						return toDataUri(slug ? getHeroCrop(slug) : hero.img);
+					})
+				),
+				Promise.all(roster.map((member) => toDataUri(member.player.image))),
+				Promise.all((story.bestDuo?.players ?? []).slice(0, 1).map((p) => toDataUri(p.image)))
+			]);
+			return buildGroupSummary(story, { crops, avatars, duo }, heroes, groupAccentOf(story), site);
+		}
+	);

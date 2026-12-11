@@ -7,9 +7,11 @@
 	type Props = {
 		heroes: { id: number; name: string; img: string }[];
 		played: { id: number; games: number; wins: number; firstPlayed: number }[];
+		// An extra tooltip line for a played hero, e.g. who played it most.
+		note?: (heroId: number) => string | null;
 	};
 
-	let { heroes, played }: Props = $props();
+	let { heroes, played, note }: Props = $props();
 
 	let order = $derived(new Map(played.map((hero, index) => [hero.id, index])));
 	let byId = $derived(new Map(played.map((hero) => [hero.id, hero])));
@@ -45,6 +47,7 @@
 		{#if stats}
 			<WinLoss games={stats.games} wins={stats.wins} />
 			<p class="text-zinc-400">First picked {formatDayMonth(stats.firstPlayed)}</p>
+			{#if note?.(hero.id)}<p class="text-zinc-400">{note(hero.id)}</p>{/if}
 		{:else}
 			<p class="text-zinc-400">Not played this year</p>
 		{/if}

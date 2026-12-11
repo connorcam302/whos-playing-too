@@ -10,8 +10,13 @@ import {
 	type WrappedRow
 } from '$lib/wrapped';
 import { buildWrappedStories, type WrappedSideRow, type WrappedStory } from '$lib/wrapped-story';
+import { buildWrappedGroupStory, type WrappedGroupStory } from '$lib/wrapped-group-story';
 
-type WrappedBundle = { report: WrappedReport; stories: Record<number, WrappedStory> };
+type WrappedBundle = {
+	report: WrappedReport;
+	stories: Record<number, WrappedStory>;
+	group: WrappedGroupStory | null;
+};
 
 // Finished years never change, so they can be cached for much longer.
 const CURRENT_YEAR_CACHE_MS = 10 * 60 * 1000;
@@ -101,7 +106,8 @@ const buildBundle = async (year: number): Promise<WrappedBundle> => {
 	]);
 
 	const report = buildWrappedReport({ year, rows, previousRows, now });
-	return { report, stories: buildWrappedStories({ report, rows, previousRows, sideRows }) };
+	const stories = buildWrappedStories({ report, rows, previousRows, sideRows });
+	return { report, stories, group: buildWrappedGroupStory({ report, rows, stories, sideRows }) };
 };
 
 const getWrappedBundle = async (year: number): Promise<WrappedBundle> => {
@@ -129,3 +135,6 @@ export const getWrappedStory = async (
 	year: number,
 	playerId: number
 ): Promise<WrappedStory | null> => (await getWrappedBundle(year)).stories[playerId] ?? null;
+
+export const getWrappedGroupStory = async (year: number): Promise<WrappedGroupStory | null> =>
+	(await getWrappedBundle(year)).group;

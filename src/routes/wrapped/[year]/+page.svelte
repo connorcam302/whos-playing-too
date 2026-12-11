@@ -153,6 +153,13 @@
 				</label>
 			{/if}
 			<div class="ml-auto flex flex-wrap gap-2">
+			{#if report.group.totals.games > 0}
+				<a
+					href="/wrapped/{report.year}/group"
+					class="flex h-9 items-center gap-1.5 rounded-md border border-purple-500/60 px-3 font-display text-sm font-semibold text-purple-200 transition-colors hover:bg-purple-500/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+					>Play the group's Wrapped</a
+				>
+			{/if}
 			{#if $currentPlayer !== null && report.players.some((entry) => entry.player.id === $currentPlayer)}
 				<a
 					href="/wrapped/{report.year}/{$currentPlayer}"
