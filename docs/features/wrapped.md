@@ -15,11 +15,11 @@ An annual recap of the group's Dota year, plus a personal recap for each tracked
 | `/wrapped/[year]/group`                | Full-screen group story; 404 for an invalid year or a year with no eligible games      |
 | `/wrapped/[year]/group/summary.png`    | 1080×1350 PNG group summary card, also the group story's link preview; same 404 rules  |
 
-The Group/Personal switch and the player select update `?player` with `replaceState`. They do not reload, because the server already sends every person's personal summary. **Personal** preselects the current-player preference (`whos-playing:current-player`) when that person has games, otherwise the first player alphabetically. An unknown or ineligible `?player` shows an inline empty state. The year links keep the selected player. **Copy link** copies the current URL.
+The Group/Personal switch and the player select update `?player` with `replaceState`. They do not reload, because the server already sends every person's personal summary. **Personal** preselects the current-player preference (`whos-playing:current-player`) when that person has games, otherwise the first player alphabetically. An unknown or ineligible `?player` shows an inline empty state. The year links keep the selected player. **Copy link** copies the current URL (an icon-only button on phones). The header shows the period, the year's games, players and hours, and a year row and chapter row that scroll sideways on narrow screens.
 
-There are three ways into a personal story. The group view ends with a **Pick a card** chapter: a face-down card for every player, with the current player first and marked "You". The personal breakdown opens with a **Play {name}'s Wrapped** banner. The header shows **Play your Wrapped** when the current-player preference has games that year. Closing the story (✕ or Escape) returns to `/wrapped/[year]?player=N`.
+There are three ways into a personal story. The group view ends with a **Pick a card** chapter: a face-down card for every player, with the current player first and marked "You". The personal breakdown opens with a **Play {name}'s Wrapped** banner. The group view opens with a **Play your Wrapped** banner when the current-player preference has games that year. Closing the story (✕ or Escape) returns to `/wrapped/[year]?player=N`.
 
-The group story opens from **Play the group's Wrapped** in the `/wrapped/[year]` header, shown when the year has games. Its static `group` segment takes precedence over `[player]`, and closing it returns to `/wrapped/[year]`.
+The group story opens from the **Play the group's Wrapped** banner at the top of the group view (shown when the year has games). Its static `group` segment takes precedence over `[player]`, and closing it returns to `/wrapped/[year]`.
 
 ## Population
 
@@ -167,7 +167,7 @@ Rendered PNGs of both kinds share an in-process LRU of 100 entries keyed by imag
 
 ## Presentation
 
-Components are in `src/lib/components/wrapped`: `Chapter`, `HeadlineStat`, `MonthBars`, `HourStrip`, `HeroList`, `GameCard`, `AwardCard`, `CardDeck`, and the two view compositions. Story components (`StoryDeck`, `StorySlide`, `PlayerCard`, `HeroRender`, `HeroTicker`, `HeroMosaic`, `YearHeatmap`, `Sparks`, `CountUp`, plus `GroupStory`, `SideCard` and `AwardFlip` for the group story) are in `story/`. `CountUp` takes an optional `format` (the group story uses compact numbers such as 51.1m).
+Components are in `src/lib/components/wrapped`: `Chapter`, `StoryBanner` (the Play banners: a face-down card with avatars, a hero crop and a Play pill), `HeadlineStat`, `MonthBars`, `HourStrip`, `HeroList`, `GameCard`, `AwardCard`, `CardDeck`, and the two view compositions. Story components (`StoryDeck`, `StorySlide`, `PlayerCard`, `HeroRender`, `HeroTicker`, `HeroMosaic`, `YearHeatmap`, `Sparks`, `CountUp`, plus `GroupStory`, `SideCard` and `AwardFlip` for the group story) are in `story/`. `CountUp` takes an optional `format` (the group story uses compact numbers such as 51.1m).
 
 - The page is a vertical scroll of numbered, bordered chapter panels with anchor navigation. It does not auto-advance like a "stories" format, so users keep control and keyboard access.
 - Charts are CSS bars, each with a screen-reader-only data table.

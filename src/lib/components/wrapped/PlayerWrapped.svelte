@@ -7,6 +7,7 @@
 	import HourStrip from './HourStrip.svelte';
 	import HeroList from './HeroList.svelte';
 	import GameCard from './GameCard.svelte';
+	import StoryBanner from './StoryBanner.svelte';
 	import { formatDayMonth, formatHourRange, formatNumber, monthNames, ordinal } from './format';
 
 	type Props = {
@@ -23,29 +24,14 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<a
+	<StoryBanner
 		href="/wrapped/{report.year}/{wrapped.player.id}"
-		class="story-banner group flex items-center gap-4 overflow-hidden rounded-lg border border-purple-500/50 p-4 outline-none hover:border-purple-400 focus-visible:ring-2 focus-visible:ring-ring md:p-5"
-	>
-		<span
-			class="banner-card flex aspect-[5/7] w-14 shrink-0 items-center justify-center rounded-md border border-purple-400 transition-transform group-hover:-rotate-6 md:w-16"
-			aria-hidden="true"
-		>
-			<img src={wrapped.player.image} alt="" class="h-8 w-8 rounded" />
-		</span>
-		<span class="flex min-w-0 flex-col">
-			<span class="font-display text-lg font-semibold text-foreground md:text-xl"
-				>Play {wrapped.player.username}'s Wrapped</span
-			>
-			<span class="text-sm text-muted-foreground"
-				>Screen by screen, with a player card to flip at the end.</span
-			>
-		</span>
-		<span
-			class="ml-auto shrink-0 rounded-full bg-purple-500 px-4 py-2 font-display text-sm font-semibold text-white"
-			>Play</span
-		>
-	</a>
+		title="Play {wrapped.player.username}'s Wrapped"
+		description="Screen by screen, with a player card to flip at the end."
+		avatars={[wrapped.player.image]}
+		heroImg={wrapped.topHeroes[0]?.img}
+		compact
+	/>
 	<Chapter
 		id="you"
 		index={1}
@@ -258,22 +244,3 @@
 	</Chapter>
 </div>
 
-<style>
-	.story-banner {
-		background:
-			radial-gradient(80% 140% at 100% 0%, rgba(168, 85, 247, 0.22), transparent 60%),
-			var(--card);
-	}
-	.banner-card {
-		background-color: #15131c;
-		background-image:
-			repeating-linear-gradient(45deg, rgba(168, 85, 247, 0.25) 0 1px, transparent 1px 7px),
-			repeating-linear-gradient(-45deg, rgba(168, 85, 247, 0.25) 0 1px, transparent 1px 7px);
-		transform: rotate(-3deg);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.banner-card {
-			transition: none;
-		}
-	}
-</style>

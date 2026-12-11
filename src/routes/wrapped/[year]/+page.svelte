@@ -89,7 +89,7 @@
 
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-3 py-4 md:px-6">
 	<header class="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 md:p-6">
-		<div class="flex flex-wrap items-end justify-between gap-4">
+		<div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
 			<div class="flex flex-col gap-1">
 				<p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">
 					{periodLabel}
@@ -97,18 +97,24 @@
 				<h1 class="font-display text-3xl font-semibold text-foreground md:text-4xl">
 					Wrapped <span class="tabular-nums text-sky-400">{report.year}</span>
 				</h1>
-				<p class="max-w-prose text-sm text-muted-foreground">
-					The group's year in Dota, from {report.group.totals.games.toLocaleString('en-GB')} stored
-					games longer than 15 minutes on main accounts.
-				</p>
+				{#if report.group.totals.games > 0}
+					<p class="text-sm text-muted-foreground tabular-nums">
+						{report.group.totals.games.toLocaleString('en-GB')} games · {report.group.totals.activePlayers}
+						players · {Math.round(report.group.totals.hours).toLocaleString('en-GB')} hours
+					</p>
+				{/if}
 			</div>
-			<nav aria-label="Wrapped years" class="flex flex-wrap gap-1">
+			<nav
+				aria-label="Wrapped years"
+				class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:pb-0"
+			>
 				{#each data.years as year}
 					<a
 						href="/wrapped/{year}{selectedId !== null ? `?player=${selectedId}` : ''}"
 						data-sveltekit-noscroll
 						aria-current={year === report.year ? 'page' : undefined}
-						class="rounded-md px-2.5 py-1 text-sm tabular-nums transition-colors {year === report.year
+						class="shrink-0 rounded-md px-2.5 py-1 text-sm tabular-nums transition-colors {year ===
+						report.year
 							? 'bg-sky-500 font-semibold text-sky-950'
 							: 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'}">{year}</a
 					>
@@ -138,10 +144,10 @@
 				>
 			</div>
 			{#if selectedId !== null}
-				<label class="flex items-center gap-2 text-sm text-muted-foreground">
-					<span class="sr-only md:not-sr-only">Player</span>
+				<label class="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+					<span class="sr-only">Player</span>
 					<select
-						class="h-9 rounded-md border border-zinc-600 bg-[#09090b] px-2 text-sm text-foreground focus:border-zinc-400 focus:outline-none"
+						class="h-9 min-w-0 rounded-md border border-zinc-600 bg-[#09090b] px-2 text-sm text-foreground focus:border-zinc-400 focus:outline-none"
 						value={selectedId}
 						onchange={(event) => select(Number(event.currentTarget.value))}
 					>
@@ -152,35 +158,24 @@
 					</select>
 				</label>
 			{/if}
-			<div class="ml-auto flex flex-wrap gap-2">
-			{#if report.group.totals.games > 0}
-				<a
-					href="/wrapped/{report.year}/group"
-					class="flex h-9 items-center gap-1.5 rounded-md border border-purple-500/60 px-3 font-display text-sm font-semibold text-purple-200 transition-colors hover:bg-purple-500/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-					>Play the group's Wrapped</a
-				>
-			{/if}
-			{#if $currentPlayer !== null && report.players.some((entry) => entry.player.id === $currentPlayer)}
-				<a
-					href="/wrapped/{report.year}/{$currentPlayer}"
-					class="flex h-9 items-center gap-1.5 rounded-md bg-purple-500 px-3 font-display text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-					>Play your Wrapped</a
-				>
-			{/if}
 			<button
 				type="button"
 				onclick={copyLink}
-				class="flex h-9 items-center gap-1.5 rounded-md border border-sky-500/60 px-3 text-sm text-sky-300 transition-colors hover:bg-sky-500/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+				aria-label={copied ? 'Link copied' : 'Copy link to this view'}
+				class="ml-auto flex h-9 items-center gap-1.5 rounded-md border border-zinc-700 px-3 text-sm text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 			>
-				{#if copied}<Check class="h-4 w-4" /> Copied{:else}<Link class="h-4 w-4" /> Copy link{/if}
+				{#if copied}<Check class="h-4 w-4" />{:else}<Link class="h-4 w-4" />{/if}
+				<span class="hidden sm:inline">{copied ? 'Copied' : 'Copy link'}</span>
 			</button>
-			</div>
 		</div>
 
 		{#if report.group.totals.games > 0 && !missingSelection}
-			<nav aria-label="Chapters" class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+			<nav aria-label="Chapters" class="-mx-1 flex gap-1 overflow-x-auto px-1 text-sm">
 				{#each chapters as chapter, index}
-					<a href="#{chapter.id}" class="text-zinc-400 hover:text-zinc-100">
+					<a
+						href="#{chapter.id}"
+						class="shrink-0 rounded-md px-2 py-1 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100"
+					>
 						<span class="tabular-nums text-zinc-600">{String(index + 1).padStart(2, '0')}</span>
 						{chapter.label}
 					</a>

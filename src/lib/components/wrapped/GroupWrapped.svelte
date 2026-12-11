@@ -7,6 +7,7 @@
 	import HeroList from './HeroList.svelte';
 	import AwardCard from './AwardCard.svelte';
 	import CardDeck from './CardDeck.svelte';
+	import StoryBanner from './StoryBanner.svelte';
 	import { currentPlayer } from '$lib/current-player';
 	import { formatHourRange, formatIsoDate, formatNumber, monthNames } from './format';
 
@@ -22,6 +23,11 @@
 	let peakHour = $derived(
 		group.hourly.reduce((best, value, hour) => (value > group.hourly[best] ? hour : best), 0)
 	);
+	let mine = $derived(
+		$currentPlayer === null
+			? null
+			: (report.players.find((entry) => entry.player.id === $currentPlayer) ?? null)
+	);
 	let comparisonNote = $derived(
 		group.previousComparison === 'year-to-date'
 			? `Changes compare with the same point in ${report.year - 1}.`
@@ -30,6 +36,25 @@
 </script>
 
 <div class="flex flex-col gap-4">
+	<div class="grid gap-3 {mine ? 'lg:grid-cols-[3fr_2fr]' : ''}">
+		<StoryBanner
+			href="/wrapped/{report.year}/group"
+			title="Play the group's Wrapped"
+			description="Rivalries, stacks, awards and a card to share."
+			avatars={report.players.slice(0, 4).map((entry) => entry.player.image)}
+			heroImg={group.topHeroes[0]?.img}
+		/>
+		{#if mine}
+			<StoryBanner
+				href="/wrapped/{report.year}/{mine.player.id}"
+				title="Play your Wrapped"
+				description="Your year as {mine.player.username}, and your player card."
+				avatars={[mine.player.image]}
+				heroImg={mine.topHeroes[0]?.img}
+				compact
+			/>
+		{/if}
+	</div>
 	<Chapter id="numbers" index={1} eyebrow="The year in numbers" title="{report.year} for the group">
 		<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
 			<div class="col-span-2">
@@ -102,7 +127,7 @@
 		{#if group.topHeroes.length > 0}
 			<div class="grid gap-x-8 md:grid-cols-2">
 				<HeroList heroes={group.topHeroes.slice(0, 5)} />
-				<HeroList heroes={group.topHeroes.slice(5, 10)} />
+				<HeroList heroes={group.topHeroes.slice(5, 10)} start={5} />
 			</div>
 		{:else}
 			<p class="text-sm text-muted-foreground">No heroes played yet.</p>
@@ -143,7 +168,7 @@
 				{/each}
 			</div>
 			{#if group.bestDuo}
-				<div class="flex flex-col gap-2 rounded-md border border-amber-400/40 bg-amber-500/[0.06] p-3">
+				<div class="flex flex-col gap-2 self-start rounded-md border border-amber-400/40 bg-amber-500/[0.06] p-4">
 					<span class="text-xs font-medium uppercase tracking-wide text-amber-200">Duo of the year</span>
 					<div class="flex items-center gap-2">
 						{#each group.bestDuo.players as player (player.id)}
