@@ -88,17 +88,15 @@
 </svelte:head>
 
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-3 py-4 md:px-6">
-	<header class="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 md:p-6">
+	<header class="flex flex-col gap-4 rounded-md border border-border bg-card p-4">
 		<div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
 			<div class="flex flex-col gap-1">
-				<p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-					{periodLabel}
-				</p>
-				<h1 class="font-display text-3xl font-semibold text-foreground md:text-4xl">
-					Wrapped <span class="tabular-nums text-sky-400">{report.year}</span>
+				<h1 class="text-2xl font-semibold tracking-tight text-zinc-100">
+					Wrapped <span class="tabular-nums">{report.year}</span>
 				</h1>
+				<p class="text-xs text-zinc-400">{periodLabel}</p>
 				{#if report.group.totals.games > 0}
-					<p class="text-sm text-muted-foreground tabular-nums">
+					<p class="text-sm text-zinc-300 tabular-nums">
 						{report.group.totals.games.toLocaleString('en-GB')} games · {report.group.totals.activePlayers}
 						players · {Math.round(report.group.totals.hours).toLocaleString('en-GB')} hours
 					</p>

@@ -29,8 +29,6 @@
 		title="Play {wrapped.player.username}'s Wrapped"
 		description="Screen by screen, with a player card to flip at the end."
 		avatars={[wrapped.player.image]}
-		heroImg={wrapped.topHeroes[0]?.img}
-		compact
 	/>
 	<Chapter
 		id="you"
@@ -96,9 +94,9 @@
 				{#if wrapped.bestHero}
 					<a
 						href="/heroes/{wrapped.bestHero.id}"
-						class="flex flex-col gap-2 rounded-md border border-amber-400/40 bg-amber-500/[0.06] p-3 hover:border-amber-300/60"
+						class="flex flex-col gap-2 rounded-md border border-primary/50 bg-primary/[0.05] p-3 hover:border-amber-300/60"
 					>
-						<span class="text-xs font-medium uppercase tracking-wide text-amber-200"
+						<span class="text-xs font-medium uppercase tracking-wide text-primary"
 							>Best hero</span
 						>
 						<div class="flex items-center gap-3">
@@ -128,7 +126,7 @@
 							<span class="h-1.5 rounded-full bg-zinc-900">
 								<span
 									class="block h-full rounded-full {role.role === topRole?.role
-										? 'bg-sky-500'
+										? 'bg-primary'
 										: 'bg-zinc-500'}"
 									style:width="{(role.games / maxRoleGames) * 100}%"
 								></span>
@@ -218,8 +216,8 @@
 			</div>
 			<div class="flex flex-col gap-3">
 				{#if wrapped.bestPartner}
-					<div class="flex flex-col gap-2 rounded-md border border-amber-400/40 bg-amber-500/[0.06] p-3">
-						<span class="text-xs font-medium uppercase tracking-wide text-amber-200"
+					<div class="flex flex-col gap-2 rounded-md border border-primary/50 bg-primary/[0.05] p-3">
+						<span class="text-xs font-medium uppercase tracking-wide text-primary"
 							>Best partner</span
 						>
 						<div class="flex items-center gap-3">

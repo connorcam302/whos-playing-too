@@ -36,11 +36,11 @@
 {#if visible}
 	<aside
 		aria-label="Wrapped {year}"
-		class="relative mt-6 flex flex-col gap-3 rounded-md border border-border bg-card p-4 sm:flex-row sm:items-center"
+		class="relative mt-6 flex flex-col gap-3 rounded-md border border-primary/50 bg-primary/[0.05] p-4 sm:flex-row sm:items-center"
 	>
 		<div class="flex min-w-0 items-start gap-3 pr-8 sm:items-center sm:pr-0">
 			<span
-				class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-zinc-200"
+				class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary"
 				aria-hidden="true"
 			>
 				<Sparkles class="h-4 w-4" />

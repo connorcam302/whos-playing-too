@@ -17,8 +17,8 @@
 	<span class="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
 	<span
 		class="font-semibold leading-none tabular-nums text-foreground {size === 'lg'
-			? 'text-4xl md:text-5xl'
-			: 'text-2xl md:text-3xl'}">{value}</span
+			? 'text-3xl'
+			: 'text-xl'}">{value}</span
 	>
 	{#if detail || delta}
 		<span class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">

@@ -10,7 +10,7 @@
 	let href = $derived(award.matchId ? `/match/${award.matchId}` : `/player/${award.player.id}`);
 	let toneClasses = $derived(
 		award.tone === 'highlight'
-			? 'border-amber-400/40 bg-amber-500/[0.06] hover:border-amber-300/60'
+			? 'border-primary/50 bg-primary/[0.05] hover:border-primary/80'
 			: 'border-zinc-800 bg-zinc-950/40 hover:border-zinc-600'
 	);
 </script>
@@ -22,8 +22,8 @@
 	<div class="flex items-start justify-between gap-2">
 		<div class="flex min-w-0 flex-col">
 			<span
-				class="font-display text-sm font-semibold {award.tone === 'highlight'
-					? 'text-amber-200'
+				class="text-sm font-semibold {award.tone === 'highlight'
+					? 'text-primary'
 					: 'text-foreground'}">{award.title}</span
 			>
 			<span class="text-xs text-muted-foreground">{award.description}</span>

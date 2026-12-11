@@ -17,7 +17,7 @@
 	<div class="grid gap-0.5" style="grid-template-columns: repeat(24, minmax(0, 1fr));">
 		{#each values as value, hour}
 			<div
-				class="h-8 rounded-sm bg-sky-500"
+				class="h-8 rounded-sm bg-primary"
 				style:opacity={value === 0 ? 0.06 : 0.15 + (value / max) * 0.85}
 				title="{formatHour(hour)}: {value} games"
 			></div>

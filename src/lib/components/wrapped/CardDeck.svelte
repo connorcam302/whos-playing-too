@@ -25,9 +25,9 @@
 		<li>
 			<a
 				href="/wrapped/{year}/{entry.player.id}"
-				class="deck-card group relative flex aspect-[5/7] flex-col items-center justify-between rounded-lg border p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring {entry
+				class="deck-card group relative flex aspect-[5/7] flex-col items-center justify-between rounded-md border p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring {entry
 					.player.id === currentPlayerId
-					? 'border-sky-500'
+					? 'border-primary'
 					: 'border-zinc-700 hover:border-zinc-500'}"
 				style:--tilt="{((position % 5) - 2) * 1.2}deg"
 				aria-label="Play {entry.player.username}'s Wrapped"
@@ -43,7 +43,7 @@
 				>
 				{#if entry.player.id === currentPlayerId}
 					<span
-						class="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-sky-500 px-2 text-[10px] font-bold text-sky-950"
+						class="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-primary px-2 text-[10px] font-bold text-primary-foreground"
 						>You</span
 					>
 				{/if}
@@ -54,10 +54,10 @@
 
 <style>
 	.deck-card {
-		background-color: #15131c;
+		background-color: #18181b;
 		background-image:
-			repeating-linear-gradient(45deg, rgba(168, 85, 247, 0.12) 0 1px, transparent 1px 9px),
-			repeating-linear-gradient(-45deg, rgba(168, 85, 247, 0.12) 0 1px, transparent 1px 9px);
+			repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 9px),
+			repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 9px);
 		transform: rotate(var(--tilt));
 		transition: transform 200ms ease;
 	}

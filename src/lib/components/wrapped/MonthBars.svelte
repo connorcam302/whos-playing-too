@@ -21,7 +21,7 @@
 			<div class="flex h-full flex-col items-center justify-end gap-1">
 				<span class="text-[10px] tabular-nums text-muted-foreground">{value || ''}</span>
 				<div
-					class="w-full rounded-t-sm {index === highlight ? 'bg-sky-500' : 'bg-zinc-600'}"
+					class="w-full rounded-t-sm {index === highlight ? 'bg-primary' : 'bg-zinc-600'}"
 					style:height="{Math.max(value > 0 ? 2 : 0, (value / max) * 100)}%"
 				></div>
 			</div>

@@ -42,7 +42,6 @@
 			title="Play the group's Wrapped"
 			description="Rivalries, stacks, awards and a card to share."
 			avatars={report.players.slice(0, 4).map((entry) => entry.player.image)}
-			heroImg={group.topHeroes[0]?.img}
 		/>
 		{#if mine}
 			<StoryBanner
@@ -50,8 +49,6 @@
 				title="Play your Wrapped"
 				description="Your year as {mine.player.username}, and your player card."
 				avatars={[mine.player.image]}
-				heroImg={mine.topHeroes[0]?.img}
-				compact
 			/>
 		{/if}
 	</div>
@@ -168,8 +165,8 @@
 				{/each}
 			</div>
 			{#if group.bestDuo}
-				<div class="flex flex-col gap-2 self-start rounded-md border border-amber-400/40 bg-amber-500/[0.06] p-4">
-					<span class="text-xs font-medium uppercase tracking-wide text-amber-200">Duo of the year</span>
+				<div class="flex flex-col gap-2 self-start rounded-md border border-primary/50 bg-primary/[0.05] p-4">
+					<span class="text-xs font-medium uppercase tracking-wide text-primary">Duo of the year</span>
 					<div class="flex items-center gap-2">
 						{#each group.bestDuo.players as player (player.id)}
 							<img src={player.image} alt="" class="h-10 w-10 rounded-sm ring-1 ring-zinc-800" />

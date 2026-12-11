@@ -4,7 +4,7 @@ An annual recap of the group's Dota year, plus a personal recap for each tracked
 
 ## Entry points
 
-Wrapped is not in the site navigation. During December (UK time) the home page shows a temporary promo (`WrappedPromo.svelte`): `getWrappedPromoYear` in `src/lib/wrapped.ts` returns the current year only in December, and `src/routes/+page.server.ts` passes it as `wrappedPromoYear`, so the promo disappears on 1 January and comes back each December. It is a plain card in the site's style that links to the group story and, as **Your Wrapped**, to `/wrapped/{year}?player=N` when a profile is selected (otherwise **See the recap**, to `/wrapped/{year}`). Its ✕ hides it for that year in the browser (`whos-playing:wrapped-promo-dismissed:{year}` in localStorage); it renders after mount so a dismissed promo never flashes in. Otherwise people reach Wrapped by direct link, search or shared story links.
+Wrapped is not in the site navigation. During December (UK time) the home page shows a temporary promo (`WrappedPromo.svelte`): `getWrappedPromoYear` in `src/lib/wrapped.ts` returns the current year only in December, and `src/routes/+page.server.ts` passes it as `wrappedPromoYear`, so the promo disappears on 1 January and comes back each December. It is a card in the site's style with the Wrapped highlight (a Match Green border and faint tint) that links to the group story and, as **Your Wrapped**, to `/wrapped/{year}?player=N` when a profile is selected (otherwise **See the recap**, to `/wrapped/{year}`). Its ✕ hides it for that year in the browser (`whos-playing:wrapped-promo-dismissed:{year}` in localStorage); it renders after mount so a dismissed promo never flashes in. Otherwise people reach Wrapped by direct link, search or shared story links.
 
 ## Routes and URL state
 
@@ -171,14 +171,14 @@ Rendered PNGs of both kinds share an in-process LRU of 100 entries keyed by imag
 
 ## Presentation
 
-Components are in `src/lib/components/wrapped`: `Chapter`, `StoryBanner` (the Play banners: a face-down card with avatars, a hero crop and a Play pill), `HeadlineStat`, `MonthBars`, `HourStrip`, `HeroList`, `GameCard`, `AwardCard`, `CardDeck`, and the two view compositions. Story components (`StoryDeck`, `StorySlide`, `PlayerCard`, `HeroRender`, `HeroTicker`, `HeroMosaic`, `YearHeatmap`, `Sparks`, `CountUp`, plus `GroupStory`, `SideCard` and `AwardFlip` for the group story) are in `story/`. `CountUp` takes an optional `format` (the group story uses compact numbers such as 51.1m).
+Components are in `src/lib/components/wrapped`: `Chapter`, `StoryBanner` (the highlighted Play banners: avatars, title, description and a Play button), `HeadlineStat`, `MonthBars`, `HourStrip`, `HeroList`, `GameCard`, `AwardCard`, `CardDeck`, and the two view compositions. Story components (`StoryDeck`, `StorySlide`, `PlayerCard`, `HeroRender`, `HeroTicker`, `HeroMosaic`, `YearHeatmap`, `Sparks`, `CountUp`, plus `GroupStory`, `SideCard` and `AwardFlip` for the group story) are in `story/`. `CountUp` takes an optional `format` (the group story uses compact numbers such as 51.1m).
 
 - The page is a vertical scroll of numbered, bordered chapter panels with anchor navigation. It does not auto-advance like a "stories" format, so users keep control and keyboard access.
 - Charts are CSS bars, each with a screen-reader-only data table.
-- Amber marks highlighted awards and "of the year" picks. Green and red are used only for win/loss.
+- The recap page uses the site's own card, heading and button styles (`rounded-md` cards, `text-base` section titles, primary buttons). One highlight, a Match Green (`primary`) border with a faint tint, marks the Play banners, highlighted awards, "of the year" picks and the home-page promo; the busiest month, peak hours and top position use `bg-primary`. Win/loss stays on the semantic green and red. The year links keep the sky active-navigation style.
 - Wrapped is the documented exception to the Data Scale Rule (see `DESIGN.md`).
 - The story uses its own presentation style: a near-black canvas, one accent glow per slide (hero-coloured on hero slides), Poppins 600–900 loaded only on story pages, oversized uppercase headlines, hero art as a blurred backdrop and animated hero renders.
-- The player-card back and the deck cards use a purple crosshatch.
+- The deck cards on the recap page use a faint zinc crosshatch, with the current player's card outlined in primary. The story's own player-card back keeps the purple crosshatch.
 - Green and red stay limited to win/loss.
 
 ## Verification
