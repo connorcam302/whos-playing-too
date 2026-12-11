@@ -68,6 +68,13 @@ export type WrappedRanking = {
 	percentile: number;
 };
 
+// Who was on each side of a match: every tracked player, smurf accounts and
+// players hidden from group stats included, as the match page shows them.
+export type WrappedSideRow = Pick<
+	WrappedRow,
+	'matchId' | 'team' | 'playerId' | 'username' | 'playerImage'
+>;
+
 export type WrappedLeaderboardEntry = {
 	player: WrappedPlayerRef;
 	value: string;
@@ -207,7 +214,7 @@ const average = (values: number[]) =>
 const isWin = (row: WrappedRow) => row.team === row.winner;
 const chronological = (a: WrappedRow, b: WrappedRow) =>
 	a.startTime - b.startTime || a.matchId - b.matchId;
-const toRef = (row: WrappedRow): WrappedPlayerRef => ({
+const toRef = (row: WrappedSideRow): WrappedPlayerRef => ({
 	id: row.playerId,
 	username: row.username,
 	image: row.playerImage
@@ -699,16 +706,30 @@ const calculateHourlyWins = (rows: WrappedRow[]) => {
 };
 
 // Tracked teammates: other rows on the same side of the same match.
-const sideKey = (row: WrappedRow) => `${row.matchId}:${row.team}`;
+const sideKey = (row: WrappedSideRow) => `${row.matchId}:${row.team}`;
 
-const toStoryGame = (row: WrappedRow, sides: Map<string, WrappedRow[]>): WrappedStoryGame => ({
-	...toGame(row),
-	gpm: row.gpm,
-	heroDamage: row.heroDamage,
-	with: (sides.get(sideKey(row)) ?? [])
-		.filter((other) => other.playerId !== row.playerId)
-		.map(toRef)
-});
+const groupSides = <T extends WrappedSideRow>(rows: T[]) => {
+	const sides = new Map<string, T[]>();
+	for (const row of rows) {
+		const entries = sides.get(sideKey(row)) ?? [];
+		entries.push(row);
+		sides.set(sideKey(row), entries);
+	}
+	return sides;
+};
+
+const toStoryGame = (row: WrappedRow, sides: Map<string, WrappedSideRow[]>): WrappedStoryGame => {
+	const mates = new Map<number, WrappedPlayerRef>();
+	for (const other of sides.get(sideKey(row)) ?? []) {
+		if (other.playerId !== row.playerId) mates.set(other.playerId, toRef(other));
+	}
+	return {
+		...toGame(row),
+		gpm: row.gpm,
+		heroDamage: row.heroDamage,
+		with: [...mates.values()]
+	};
+};
 
 const bestByImpact = (rows: WrappedRow[]) =>
 	rows.reduce<WrappedRow | null>(
@@ -734,7 +755,7 @@ const longestWinRun = (rows: WrappedRow[]) => {
 const calculateMainHero = (
 	rows: WrappedRow[],
 	heroId: number | undefined,
-	sides: Map<string, WrappedRow[]>
+	sides: Map<string, WrappedSideRow[]>
 ): WrappedStory['mainHero'] => {
 	const games = rows.filter((row) => row.heroId === heroId);
 	if (heroId === undefined || games.length === 0) return null;
@@ -802,7 +823,7 @@ const calculateForm = (rows: WrappedRow[], player: WrappedPlayer) => {
 	};
 };
 
-const calculateStackSizes = (rows: WrappedRow[], sides: Map<string, WrappedRow[]>) => {
+const calculateStackSizes = (rows: WrappedRow[], sides: Map<string, WrappedSideRow[]>) => {
 	const sizes = [0, 0, 0, 0, 0];
 	for (const row of rows) {
 		const size = Math.min(
@@ -817,7 +838,8 @@ const calculateStackSizes = (rows: WrappedRow[], sides: Map<string, WrappedRow[]
 const calculatePartner = (
 	rows: WrappedRow[],
 	partnerId: number | undefined,
-	sides: Map<string, WrappedRow[]>
+	sides: Map<string, WrappedRow[]>,
+	allSides: Map<string, WrappedSideRow[]>
 ): WrappedStory['partner'] => {
 	if (partnerId === undefined) return null;
 	const isTogether = (row: WrappedRow) =>
@@ -838,7 +860,7 @@ const calculatePartner = (
 		topHero: [...heroes.values()].sort((a, b) => b.games - a.games || a.id - b.id)[0] ?? null,
 		first: together[0].startTime,
 		last: together[together.length - 1].startTime,
-		bestGame: best ? toStoryGame(best, sides) : null
+		bestGame: best ? toStoryGame(best, allSides) : null
 	};
 };
 
@@ -873,11 +895,15 @@ const groupBy = (rows: WrappedRow[]) => {
 export const buildWrappedStories = ({
 	report,
 	rows,
-	previousRows
+	previousRows,
+	sideRows = rows
 }: {
 	report: WrappedReport;
 	rows: WrappedRow[];
 	previousRows: WrappedRow[] | null;
+	// Every tracked player in the year's matches, for teammates and stack sizes.
+	// Defaults to the eligible rows.
+	sideRows?: WrappedSideRow[];
 }): Record<number, WrappedStory> => {
 	const rowsByPlayer = groupBy(rows);
 	const previousByPlayer = groupBy(previousRows ?? []);
@@ -911,12 +937,10 @@ export const buildWrappedStories = ({
 	);
 
 	const leaderboards = calculateLeaderboards(poolPlayers, metricsByPlayer);
-	const sides = new Map<string, WrappedRow[]>();
-	for (const row of rows) {
-		const entries = sides.get(sideKey(row)) ?? [];
-		entries.push(row);
-		sides.set(sideKey(row), entries);
-	}
+	// Partner stats use the eligible rows, like the report; teammates shown on
+	// games and stack sizes use everyone tracked in the match.
+	const sides = groupSides(rows);
+	const allSides = groupSides([...rows, ...sideRows]);
 
 	const stories: Record<number, WrappedStory> = {};
 	for (const player of report.players) {
@@ -956,13 +980,13 @@ export const buildWrappedStories = ({
 			dataThrough: report.period.dataThrough,
 			groupGames: report.group.totals.games,
 			summary: player,
-			firstGame: toStoryGame(playerRows[0], sides),
-			lastGame: toStoryGame(playerRows[playerRows.length - 1], sides),
-			bestGame: bestGameRow ? toStoryGame(bestGameRow, sides) : null,
-			mainHero: calculateMainHero(playerRows, topHeroId, sides),
+			firstGame: toStoryGame(playerRows[0], allSides),
+			lastGame: toStoryGame(playerRows[playerRows.length - 1], allSides),
+			bestGame: bestGameRow ? toStoryGame(bestGameRow, allSides) : null,
+			mainHero: calculateMainHero(playerRows, topHeroId, allSides),
 			...calculateForm(playerRows, player),
-			stackSizes: calculateStackSizes(playerRows, sides),
-			partner: calculatePartner(playerRows, topPartnerId, sides),
+			stackSizes: calculateStackSizes(playerRows, allSides),
+			partner: calculatePartner(playerRows, topPartnerId, sides, allSides),
 			leaderboards: percentiles ? leaderboards : {},
 			dailyWins,
 			hourlyWins: calculateHourlyWins(playerRows),

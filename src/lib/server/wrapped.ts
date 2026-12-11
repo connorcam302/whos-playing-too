@@ -9,7 +9,7 @@ import {
 	type WrappedReport,
 	type WrappedRow
 } from '$lib/wrapped';
-import { buildWrappedStories, type WrappedStory } from '$lib/wrapped-story';
+import { buildWrappedStories, type WrappedSideRow, type WrappedStory } from '$lib/wrapped-story';
 
 type WrappedBundle = { report: WrappedReport; stories: Record<number, WrappedStory> };
 
@@ -64,6 +64,25 @@ const loadRows = async (start: number, end: number): Promise<WrappedRow[]> =>
 			)
 		);
 
+// Every tracked player on each side of the year's matches, without the
+// main-account and group-visibility filters: the teammates a match page shows.
+const loadSideRows = async (start: number, end: number): Promise<WrappedSideRow[]> =>
+	await db
+		.select({
+			matchId: matches.id,
+			team: matchData.team,
+			playerId: players.id,
+			username: players.username,
+			playerImage: accounts.image
+		})
+		.from(matchData)
+		.innerJoin(accounts, eq(accounts.accountId, matchData.playerId))
+		.innerJoin(players, eq(players.id, accounts.owner))
+		.innerJoin(matches, eq(matches.id, matchData.matchId))
+		.where(
+			and(gte(matches.startTime, start), lt(matches.startTime, end), gt(matches.duration, 900))
+		);
+
 const buildBundle = async (year: number): Promise<WrappedBundle> => {
 	const now = Date.now();
 	const nowSeconds = Math.floor(now / 1000);
@@ -75,13 +94,14 @@ const buildBundle = async (year: number): Promise<WrappedBundle> => {
 			? previous.end
 			: Math.min(previous.end, previous.start + (nowSeconds - bounds.start));
 
-	const [rows, previousRows] = await Promise.all([
+	const [rows, previousRows, sideRows] = await Promise.all([
 		loadRows(bounds.start, bounds.end),
-		year > WRAPPED_FIRST_YEAR ? loadRows(previous.start, previousEnd) : Promise.resolve(null)
+		year > WRAPPED_FIRST_YEAR ? loadRows(previous.start, previousEnd) : Promise.resolve(null),
+		loadSideRows(bounds.start, bounds.end)
 	]);
 
 	const report = buildWrappedReport({ year, rows, previousRows, now });
-	return { report, stories: buildWrappedStories({ report, rows, previousRows }) };
+	return { report, stories: buildWrappedStories({ report, rows, previousRows, sideRows }) };
 };
 
 const getWrappedBundle = async (year: number): Promise<WrappedBundle> => {

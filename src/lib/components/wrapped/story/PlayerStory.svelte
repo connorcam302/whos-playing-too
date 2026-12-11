@@ -469,7 +469,7 @@
 	{@const sameGame = story.lastGame.matchId === story.firstGame.matchId}
 	{@render headline(shortDate(story.firstGame.startTime))}
 	{@render lead(
-		`Your first game of ${story.year}: ${story.firstGame.hero.name}, ${getRoleName(story.firstGame.role)?.toLowerCase() ?? 'any position'}. You ${story.firstGame.won ? 'won it' : 'lost it'}, going ${story.firstGame.kills}/${story.firstGame.deaths}/${story.firstGame.assists}${story.firstGame.with.length > 0 ? ` with ${story.firstGame.with.map((mate) => mate.username).join(' and ')}` : ', solo'}.`
+		`Your first game of ${story.year}: ${story.firstGame.hero.name}, ${getRoleName(story.firstGame.role)?.toLowerCase() ?? 'any position'}. You ${story.firstGame.won ? 'won it' : 'lost it'}, going ${story.firstGame.kills}/${story.firstGame.deaths}/${story.firstGame.assists}${story.firstGame.with.length > 0 ? ` with ${story.firstGame.with.map((mate) => mate.username).join(' and ')}` : ''}.`
 	)}
 	<div class="grid gap-3 {sameGame ? '' : 'sm:grid-cols-2'}">
 		<GameTicket game={story.firstGame} label="Game 1" class="reveal" style="--delay: 380ms" />

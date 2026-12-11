@@ -87,7 +87,7 @@
 					<span class="truncate">with {game.with.map((mate) => mate.username).join(', ')}</span>
 				</span>
 			{:else}
-				<span class="text-zinc-500">Solo queue</span>
+				<span class="text-zinc-500">No tracked teammates</span>
 			{/if}
 			<ArrowUpRight class="h-4 w-4 shrink-0 text-[var(--accent)]" />
 		</div>

@@ -230,3 +230,28 @@ test('form marks where the longest runs start and lists their games', () => {
 	assert.equal(alpha.mainHero?.winStreak, 4);
 	assert.equal(alpha.mainHero?.monthly[0], 9);
 });
+
+test('teammates on smurfs or hidden from group stats still show on games', () => {
+	const rows = [row(1), row(2), row(3)];
+	// Bravo played the first game on an account outside the Wrapped population.
+	const sideRows = [
+		{ matchId: 1, team: 'radiant', playerId: 2, username: 'Bravo', playerImage: '' }
+	];
+	const report = buildWrappedReport({
+		year: 2026,
+		rows,
+		previousRows: null,
+		now: Date.UTC(2027, 0, 5)
+	});
+	const stories = buildWrappedStories({ report, rows, previousRows: null, sideRows });
+	const alpha = stories[1];
+	assert.deepEqual(
+		alpha.firstGame.with.map((mate) => mate.username),
+		['Bravo']
+	);
+	assert.deepEqual(alpha.lastGame.with, []);
+	assert.deepEqual(alpha.stackSizes, [2, 1, 0, 0, 0]);
+	// Partner stats keep to the eligible rows, like the report.
+	assert.equal(alpha.summary.topPartners.length, 0);
+	assert.equal(stories[2], undefined);
+});
