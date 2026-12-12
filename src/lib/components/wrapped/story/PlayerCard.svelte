@@ -18,6 +18,8 @@
 		flipped: boolean;
 		// Resting tilt of the face-down card, in degrees.
 		tilt?: number;
+		// Show the still hero art instead of the animated render.
+		still?: boolean;
 		onflip: () => void;
 	};
 
@@ -30,6 +32,7 @@
 		foil = false,
 		flipped,
 		tilt = 0,
+		still = false,
 		onflip
 	}: Props = $props();
 
@@ -124,7 +127,7 @@
 					<!-- The animated render only mounts face up: video ignores backface hiding in some browsers. -->
 					{#if flipped && heroSlug}
 						<div class="absolute top-[-6%] left-1/2 w-[118%] -translate-x-1/2">
-							<HeroRender slug={heroSlug} alt={hero?.name ?? ''} class="w-full" />
+							<HeroRender slug={heroSlug} alt={hero?.name ?? ''} class="w-full" animate={!still} />
 						</div>
 					{:else if flipped && hero}
 						<img src={hero.img} alt="" class="h-full w-full object-cover" />

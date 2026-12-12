@@ -55,6 +55,11 @@
 	};
 
 	const handleTouchStart = (event: TouchEvent) => {
+		// Areas with their own swipe, such as the Roll call hand, keep it.
+		if (event.target instanceof Element && event.target.closest('[data-story-swipe-ignore]')) {
+			touchStart = null;
+			return;
+		}
 		touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
 	};
 

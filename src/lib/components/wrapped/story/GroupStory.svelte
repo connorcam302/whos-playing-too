@@ -26,6 +26,7 @@
 	import WinLoss from './WinLoss.svelte';
 	import SideCard from './SideCard.svelte';
 	import AwardFlip from './AwardFlip.svelte';
+	import RosterHand from './RosterHand.svelte';
 
 	type Props = {
 		story: WrappedGroupStory;
@@ -808,34 +809,10 @@
 {/snippet}
 
 {#snippet rollCall()}
-	{@render headline('Roll call')}
-	{@render lead('Everyone’s player type this year. Tap a card to play their Wrapped.')}
-	<div class="reveal grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4" style="--delay: 360ms">
-		{#each story.roster as entry (entry.player.id)}
-			{@const slug = slugOf(entry.topHero?.img)}
-			<a
-				href="/wrapped/{story.year}/{entry.player.id}"
-				class="group relative flex min-h-24 flex-col justify-end overflow-hidden rounded-xl border p-2.5 transition-colors {entry.foil
-					? 'foil-border border-transparent'
-					: 'border-white/10 hover:border-[var(--accent)]'}"
-				style:--hero={heroColours[slug ?? ''] ?? 'var(--accent)'}
-			>
-				{#if entry.topHero}
-					<img src={entry.topHero.img} alt="" class="absolute inset-0 h-full w-full object-cover opacity-30 transition-opacity group-hover:opacity-50" />
-				{/if}
-				<span class="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent"></span>
-				<span class="relative flex items-center gap-2">
-					<img src={entry.player.image} alt="" class="h-7 w-7 rounded" />
-					<span class="truncate font-display text-sm font-bold">{entry.player.username}</span>
-				</span>
-				<span class="relative mt-1 flex flex-wrap items-center gap-1.5 font-display text-xs font-black text-[var(--hero)] uppercase">
-					{entry.archetype || 'The Cameo'}
-					{#if entry.foil}
-						<span class="foil-chip rounded-full px-1.5 py-px text-[9px] tracking-wider text-zinc-950">Foil</span>
-					{/if}
-				</span>
-			</a>
-		{/each}
+	{@render headline('Show your hands.')}
+	{@render lead('Everyone’s player type, as a hand of cards. Flick through them.')}
+	<div class="reveal mt-2 w-full" style="--delay: 360ms">
+		<RosterHand roster={story.roster} year={story.year} currentPlayerId={$currentPlayer} />
 	</div>
 {/snippet}
 
@@ -956,13 +933,3 @@
 	{/key}
 </StoryDeck>
 
-<style>
-	.foil-chip {
-		background-image: linear-gradient(90deg, #f0abfc, #fde68a, #86efac, #7dd3fc, #c4b5fd);
-	}
-	.foil-border {
-		background:
-			linear-gradient(#0b0d11, #0b0d11) padding-box,
-			linear-gradient(120deg, #f0abfc, #fde68a, #86efac, #7dd3fc, #c4b5fd) border-box;
-	}
-</style>

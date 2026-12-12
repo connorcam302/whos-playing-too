@@ -131,14 +131,16 @@ On the slide the main card sits raised in the middle, between the two side cards
 
 Calculations: `buildWrappedGroupStory` in `src/lib/wrapped-group-story.ts`, tested by `src/lib/wrapped-group-story.test.ts`. It uses the same eligible rows as the report, plus the unfiltered side rows (see `loadSideRows`) for the best game's teammates. It returns `null` for a year with no rows. Presentation: `GroupStory.svelte` in `src/lib/components/wrapped/story`, which reuses the personal story's deck, `?slide=` URLs, hover tooltips and celebrations.
 
-Slides, in order (a slide with no data is skipped): Intro, By the numbers, Where it began (first and latest game), Our season (calendar), Dota night (weekdays and start hours), The roster, Our heroes, Weapon and curse, Positions, Better together? (stacks), Civil war, Game of the year, The awards (face-down cards; **Reveal all** flips them), Roll call (each player's type, linking to their story), Share it and That's a wrap.
+Slides, in order (a slide with no data is skipped): Intro, By the numbers, Where it began (first and latest game), Our season (calendar), Dota night (weekdays and start hours), The roster, Our heroes, Weapon and curse, Positions, Better together? (stacks), Civil war, Game of the year, The awards (face-down cards; **Reveal all** flips them), Roll call (a hand of cards, below), Share it and That's a wrap.
+
+**Roll call hand.** `RosterHand.svelte` deals every roster player's main type card (`roster[].card`, the same `PlayerCard` as their personal hand) face up into a fan, like a hand of cards held below the frame. It deals out from a stacked deck when the slide opens, and starts on the viewer's own card when a profile is selected, otherwise in the middle. The selected card is lifted, full colour and animated; the rest are dimmed stills, with up to five shown each side. Clicking a card, the previous and next buttons, the arrow keys (while a card has focus; they don't change slide) or a swipe across the hand (which doesn't change slide either) move through it. Below the hand are the position, the player's evidence line and a button to play their Wrapped. A selected foil card sets off sparks. Cards are sized from the viewport width and height (`--card-w`) so the hand and its controls fit on one screen.
 
 Metric definitions:
 
 - **Games and sides.** Games are distinct matches. Wins, losses and win rates count sides (`matchId` + team), so a match with tracked players on both teams counts one win and one loss. This applies to the calendar, weekday and hour tooltips, heroes, positions and stack sizes.
 - **Sums.** Kills, deaths, assists and hero damage add up every eligible appearance. **Gold earned** is an estimate: GPM × duration ÷ 60 for appearances with stored GPM.
 - **Calendar.** Days are UK calendar days. **Active days** have at least one game; the **day run** is the longest run of consecutive active days; the **busiest day** has the most games.
-- **Roster.** Every eligible player by games, with win rate, hours, average impact, player type, whether that type is foil (`foil`) and most-played hero.
+- **Roster.** Every eligible player by games, with win rate, hours, average impact, player type, whether that type is foil (`foil`), their main type card (`card`) and most-played hero.
 - **Weapon and curse.** The best and worst win rates among heroes the group picked at least `GROUP_HERO_GAMES` (20) times. With no hero at that threshold the slide is skipped.
 - **Positions.** Picks and win rate per position, and the player who played each most.
 - **Stacks.** Win rate by the number of tracked players on a side (solo to five), the most-played lineups of two or more, and the best duo from the report.
@@ -149,7 +151,7 @@ Metric definitions:
 
 Asset URLs are derived from the hero image slug in `src/lib/hero-assets.ts` (Valve's CDN: crops, icons and renders).
 
-- **Animated renders.** The hero's transparent animated render appears on Intro (main hero), Where it began, Your main, Where you actually won, Your lane (top position hero), Game of your year, each face-up card in Your hand, and That's a wrap (the top three heroes). `HeroRender.svelte` shows the static PNG poster first and fades the video in once it plays: HEVC `.mov` for Safari, VP9 `.webm` for everyone else. Video is skipped under reduced motion or the Save-Data hint, and the art hides if the poster fails. The next slide's posters are preloaded.
+- **Animated renders.** The hero's transparent animated render appears on Intro (main hero), Where it began, Your main, Where you actually won, Your lane (top position hero), Game of your year, each face-up card in Your hand, and That's a wrap (the top three heroes). `HeroRender.svelte` shows the static PNG poster first and fades the video in once it plays: HEVC `.mov` for Safari, VP9 `.webm` for everyone else. Video is skipped under reduced motion or the Save-Data hint, or when `animate` is false (`PlayerCard`'s `still`, used for the cards not in focus in the Roll call hand), and the art hides if the poster fails. The next slide's posters are preloaded.
 - **Hero colours.** Hero slides take their accent colour from `src/lib/data/heroColours.ts`, falling back to the slide's default. Valve's CDN does not send CORS headers for this site, so colours cannot be read from images in the browser. Instead `bun run build-hero-colours` (`src/scripts/buildHeroColours.ts`) downloads every hero crop, takes the dominant saturated hue and writes the file. It is a heuristic: skin tones sometimes win over a hero's theme colour. Rerun it when heroes are added.
 
 ## Share images
@@ -172,7 +174,7 @@ Rendered PNGs of both kinds share an in-process LRU of 100 entries keyed by imag
 
 ## Presentation
 
-Components are in `src/lib/components/wrapped`: `Chapter`, `StoryBanner` (the highlighted Play banners: avatars, title, description and a Play button), `HeadlineStat`, `MonthBars`, `HourStrip`, `HeroList`, `GameCard`, `AwardCard`, `CardDeck`, and the two view compositions. Story components (`StoryDeck`, `StorySlide`, `PlayerCard`, `HeroRender`, `HeroTicker`, `HeroMosaic`, `YearHeatmap`, `Sparks`, `CountUp`, plus `GroupStory`, `SideCard` and `AwardFlip` for the group story) are in `story/`. `CountUp` takes an optional `format` (the group story uses compact numbers such as 51.1m).
+Components are in `src/lib/components/wrapped`: `Chapter`, `StoryBanner` (the highlighted Play banners: avatars, title, description and a Play button), `HeadlineStat`, `MonthBars`, `HourStrip`, `HeroList`, `GameCard`, `AwardCard`, `CardDeck`, and the two view compositions. Story components (`StoryDeck`, `StorySlide`, `PlayerCard`, `HeroRender`, `HeroTicker`, `HeroMosaic`, `YearHeatmap`, `Sparks`, `CountUp`, plus `GroupStory`, `SideCard`, `AwardFlip` and `RosterHand` for the group story) are in `story/`. `CountUp` takes an optional `format` (the group story uses compact numbers such as 51.1m).
 
 - The page is a vertical scroll of numbered, bordered chapter panels with anchor navigation. It does not auto-advance like a "stories" format, so users keep control and keyboard access.
 - Charts are CSS bars, each with a screen-reader-only data table.

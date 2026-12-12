@@ -14,6 +14,7 @@ import {
 	groupSides,
 	sideKey,
 	toStoryGame,
+	type WrappedArchetype,
 	type WrappedSideRow,
 	type WrappedStory,
 	type WrappedStoryGame
@@ -77,6 +78,8 @@ export type WrappedGroupStory = {
 		archetype: string;
 		// Whether the main type is the year's foil of that type.
 		foil: boolean;
+		// The player's main type card, as dealt in their personal hand.
+		card: WrappedArchetype | null;
 		topHero: Hero | null;
 	}[];
 	// Every hero picked this year, in first-pick order.
@@ -349,6 +352,7 @@ export const buildWrappedGroupStory = ({
 					avgImpact: player.totals.avgImpact,
 					archetype: story?.archetype.name ?? '',
 					foil: story?.cards[0]?.foil ?? false,
+					card: story?.cards[0] ?? null,
 					topHero: top ? { id: top.id, name: top.name, img: top.img } : null
 				};
 			}),

@@ -7,12 +7,22 @@
 		slug: string;
 		alt: string;
 		class?: string;
+		// False shows only the still poster, e.g. for cards not in focus.
+		animate?: boolean;
 	};
 
-	let { slug, alt, class: className = '' }: Props = $props();
+	let { slug, alt, class: className = '', animate = true }: Props = $props();
 
 	let render = $derived(getHeroRender(slug));
-	let source = $state<{ src: string; type: string } | null>(null);
+	let format = $state<'mov' | 'webm' | null>(null);
+	let failed = $state(false);
+	let source = $derived(
+		animate && format && !failed
+			? format === 'mov'
+				? { src: render.mov, type: 'video/quicktime' }
+				: { src: render.webm, type: 'video/webm' }
+			: null
+	);
 	let playing = $state(false);
 	let posterFailed = $state(false);
 
@@ -23,9 +33,7 @@
 		if ($prefersReducedMotion || connection?.saveData) return;
 		const agent = navigator.userAgent;
 		const isSafari = /Safari\//.test(agent) && !/Chrome|Chromium|CriOS|Android|Edg\//.test(agent);
-		source = isSafari
-			? { src: render.mov, type: 'video/quicktime' }
-			: { src: render.webm, type: 'video/webm' };
+		format = isSafari ? 'mov' : 'webm';
 	});
 </script>
 
@@ -35,7 +43,7 @@
 			src={render.poster}
 			{alt}
 			class="absolute inset-0 h-full w-full object-contain transition-opacity duration-500"
-			class:opacity-0={playing}
+			class:opacity-0={playing && source}
 			onerror={() => (posterFailed = true)}
 		/>
 		{#if source}
@@ -49,7 +57,8 @@
 				disablepictureinpicture
 				aria-hidden="true"
 				onplaying={() => (playing = true)}
-				onerror={() => (source = null)}
+				onemptied={() => (playing = false)}
+				onerror={() => (failed = true)}
 			>
 				<source src={source.src} type={source.type} />
 			</video>
