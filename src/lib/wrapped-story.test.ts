@@ -139,7 +139,7 @@ test('hero pool is in first-play order and daily counts use UK days', () => {
 	);
 });
 
-test('foils are only ever main types, one per type', () => {
+test('foils are only ever main types, at most one per type and three a year', () => {
 	const rows: WrappedRow[] = [];
 	for (let match = 1; match <= 12; match += 1) {
 		rows.push(row(match, { kills: 10, deaths: 1 }));
@@ -153,36 +153,44 @@ test('foils are only ever main types, one per type', () => {
 	}
 	const mains = all.map((story) => story.cards[0]);
 	for (const key of new Set(mains.map((card) => card.key))) {
-		assert.equal(mains.filter((card) => card.key === key && card.foil).length, 1, key);
+		assert.ok(mains.filter((card) => card.key === key && card.foil).length <= 1, key);
 	}
+	assert.ok(mains.filter((card) => card.foil).length <= 3);
 });
 
-test('a shared main type foils for the stronger fit, then more games', () => {
-	const story = (id: number, games: number, score: number) =>
+test('foils go to standouts only, never stand-ins, at most three a year', () => {
+	const story = (id: number, games: number, key: string, score: number) =>
 		({
-			summary: { player: { id }, totals: { games, heroesPlayed: 0 }, monthly: [], topHeroes: [] },
-			cards: [{ key: 'assassin', score, foil: false }]
+			summary: { player: { id }, totals: { games } },
+			cards: [
+				{ key, score, foil: false },
+				{ key: 'grinder', score: 0.9, foil: false }
+			]
 		}) as unknown as WrappedStory;
-	const weaker = story(1, 50, 0.6);
-	const stronger = story(2, 20, 0.9);
-	awardFoils([weaker, stronger]);
-	assert.equal(weaker.cards[0].foil, false);
-	assert.equal(stronger.cards[0].foil, true);
-	const fewer = story(3, 10, 0.9);
-	const more = story(4, 30, 0.9);
-	awardFoils([fewer, more]);
-	assert.equal(more.cards[0].foil, true);
-	assert.equal(fewer.cards[0].foil, false);
-	const sideOnly = {
-		...story(5, 99, 1),
-		cards: [
-			{ key: 'grinder', score: 0.1, foil: false },
-			{ key: 'assassin', score: 1, foil: false }
-		]
-	} as unknown as WrappedStory;
-	awardFoils([weaker, sideOnly]);
-	assert.equal(sideOnly.cards[1].foil, false);
-	assert.equal(weaker.cards[0].foil, true);
+	// A weak fit (more than 64% of the group) is not foil.
+	const weak = story(1, 50, 'assassin', 0.57);
+	// Being #1 in the group at kills is.
+	const top = story(2, 20, 'assassin', 0.9);
+	const cameo = story(3, 5, 'cameo', 0);
+	awardFoils([weak, top, cameo]);
+	assert.equal(weak.cards[0].foil, false);
+	assert.equal(top.cards[0].foil, true);
+	assert.equal(top.cards[1].foil, false);
+	assert.equal(cameo.cards[0].foil, false);
+
+	// Five standouts of different types: only the three with the most games foil.
+	const standouts = [
+		story(10, 100, 'closer', 0.9),
+		story(11, 400, 'kamikaze', 0.88),
+		story(12, 300, 'farmer', 1),
+		story(13, 200, 'night-shift', 0.92),
+		story(14, 50, 'difference-maker', 0.9)
+	];
+	awardFoils(standouts);
+	assert.deepEqual(
+		standouts.filter((entry) => entry.cards[0].foil).map((entry) => entry.summary.player.id),
+		[11, 12, 13]
+	);
 });
 
 test('every player is dealt three distinct cards, main type first', () => {

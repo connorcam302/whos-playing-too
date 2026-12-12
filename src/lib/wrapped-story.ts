@@ -16,6 +16,10 @@ export const STORY_TYPE_THRESHOLD = 0.5;
 // The two extra cards in a player's hand need a weaker fit than their main type.
 export const STORY_SIDE_CARD_THRESHOLD = 0.4;
 export const STORY_HAND_SIZE = 3;
+// The most foils a year, and how close to its type's peak score a main type
+// must be to foil: only #1 in the group at a stat, or a complete fit.
+export const FOILS_PER_YEAR = 3;
+export const FOIL_FIT = 0.98;
 
 export type WrappedArchetypeKey =
 	| 'farmer'
@@ -203,6 +207,9 @@ type ArchetypeDefinition = {
 	name: string;
 	tagline: (player: WrappedPlayer) => string;
 	score: (metrics: Metrics, p: Percentiles) => number;
+	// The highest score the type can reach: being #1 in the group at its stat,
+	// or, for role and solo types, fitting it completely.
+	peak: number;
 	evidence: (metrics: Metrics, p: Percentiles, player: WrappedPlayer) => string;
 	stat: (metrics: Metrics, player: WrappedPlayer) => WrappedCardStat;
 	// Scored without group percentiles, so it can be a side card for a Cameo.
@@ -261,6 +268,7 @@ const roleScore = (share: number, metric: number) => cap(0.5 * cap(share / 0.6) 
 const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'farmer',
+		peak: 1,
 		name: 'The Farmer',
 		stat: (m) => ({ value: `${Math.round(m.gpm ?? 0)}`, label: 'GPM' }),
 		tagline: () => 'Last hits first, questions later.',
@@ -271,6 +279,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'mid-menace',
+		peak: 1,
 		name: 'The Mid Menace',
 		stat: (m) => ({ value: percent(m.roleShares[2]), label: 'Mid' }),
 		tagline: () => 'Solo lane, solo ego.',
@@ -279,6 +288,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'frontliner',
+		peak: 1,
 		name: 'The Frontliner',
 		stat: (m) => ({ value: percent(m.roleShares[3]), label: 'Offlane' }),
 		tagline: () => 'First in. Last out, eventually.',
@@ -288,6 +298,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'playmaker',
+		peak: 1,
 		name: 'The Playmaker',
 		stat: (m) => ({ value: percent(m.roleShares[4]), label: 'Pos 4' }),
 		tagline: () => 'Smoke, gank, repeat.',
@@ -296,6 +307,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'guardian',
+		peak: 1,
 		name: 'The Guardian Angel',
 		stat: (m) => ({ value: percent(m.roleShares[5]), label: 'Pos 5' }),
 		tagline: () => 'Wards up, ego down.',
@@ -304,6 +316,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'assassin',
+		peak: 0.9,
 		name: 'The Assassin',
 		stat: (m) => ({ value: `${round(m.kills)}`, label: 'Kills/game' }),
 		tagline: () => 'If it moves, it dies.',
@@ -312,6 +325,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'kamikaze',
+		peak: 0.88,
 		name: 'The Kamikaze',
 		stat: (m) => ({ value: `${round(m.deaths)}`, label: 'Deaths/game' }),
 		tagline: () => 'Death is just a long respawn timer.',
@@ -320,6 +334,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'glass-cannon',
+		peak: 0.88,
 		name: 'The Glass Cannon',
 		stat: (m) => ({ value: compact(m.heroDamage ?? 0), label: 'Dmg/game' }),
 		tagline: () => 'All damage, no apologies.',
@@ -329,6 +344,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'closer',
+		peak: 0.9,
 		name: 'The Closer',
 		stat: (m) => ({ value: `${Math.round(m.winRate)}%`, label: 'Win rate' }),
 		tagline: () => 'Wins more than anyone has a right to.',
@@ -337,6 +353,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'difference-maker',
+		peak: 0.9,
 		name: 'The Difference Maker',
 		stat: (m) => ({ value: `${round(m.impact)}`, label: 'Impact' }),
 		tagline: () => 'Impact that carries the stack.',
@@ -345,6 +362,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'grinder',
+		peak: 0.9,
 		name: 'The Grinder',
 		stat: (m) => ({ value: m.games.toLocaleString('en-GB'), label: 'Games' }),
 		tagline: () => 'Queue, play, repeat. All year.',
@@ -353,6 +371,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'one-trick',
+		peak: 0.95,
 		name: 'The One-Trick',
 		stat: (m) => ({ value: percent(m.topHeroShare), label: 'One hero' }),
 		tagline: (player) => `${player.topHeroes[0]?.name ?? 'One hero'} or nothing.`,
@@ -363,6 +382,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'hoarder',
+		peak: 0.88,
 		name: 'The Hero Hoarder',
 		stat: (m) => ({ value: `${m.heroes}`, label: 'Heroes' }),
 		tagline: () => 'Gotta play them all.',
@@ -371,6 +391,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'night-shift',
+		peak: 0.92,
 		name: 'The Night Shift',
 		stat: (m) => ({ value: percent(m.lateShare), label: 'After 12am' }),
 		tagline: () => 'The best games start after midnight.',
@@ -380,6 +401,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'lone-wolf',
+		peak: 0.9,
 		name: 'The Lone Wolf',
 		stat: (m) => ({ value: percent(m.soloShare), label: 'Solo' }),
 		tagline: () => 'Solo queue, by choice.',
@@ -389,6 +411,7 @@ const archetypes: ArchetypeDefinition[] = [
 	},
 	{
 		key: 'stack-captain',
+		peak: 0.95,
 		name: 'The Stack Captain',
 		stat: (m) => ({ value: `${m.partners}`, label: 'Stackmates' }),
 		tagline: () => 'Never queues alone.',
@@ -932,42 +955,40 @@ const groupBy = (rows: WrappedRow[]) => {
 
 // How strongly a hand's card fits its holder, to pick the card's foil. Scored
 // types use their score; the stand-ins, all scored 0, use what they describe.
-const cardStrength = (card: WrappedArchetype, story: WrappedStory) => {
-	if (card.score > 0) return card.score;
-	const summary = story.summary;
-	switch (card.key) {
-		case 'all-rounder':
-			return summary.totals.heroesPlayed;
-		case 'regular':
-			return summary.monthly.filter((games) => games > 0).length;
-		case 'loyalist':
-			return summary.topHeroes[0]?.games ?? 0;
-		default:
-			return summary.totals.games;
-	}
+// How close a scored card is to its type's peak, from 0 to 1. Stand-in types
+// (The Cameo, The All-Rounder, The Regular, The Loyalist) are 0: never foil.
+const cardFit = (card: WrappedArchetype) => {
+	const peak = archetypes.find((archetype) => archetype.key === card.key)?.peak;
+	return peak ? card.score / peak : 0;
 };
 
-// Every card type has one foil a year, and it is always a main type: of the
-// players whose main type it is, the best fit gets it. Side cards are never foil.
-// Ties go to more games, then the lower player ID.
+// Foils are rare: only a main type can be foil, only when the player is a true
+// standout for it (FOIL_FIT of the type's peak), one per type, and at most
+// FOILS_PER_YEAR a year, strongest fit first. Ties go to more games, then the
+// lower player ID.
 export const awardFoils = (stories: WrappedStory[]) => {
-	const best = new Map<string, { card: WrappedArchetype; strength: number; story: WrappedStory }>();
+	const ahead = (
+		a: { fit: number; story: WrappedStory },
+		b: { fit: number; story: WrappedStory }
+	) =>
+		b.fit - a.fit ||
+		b.story.summary.totals.games - a.story.summary.totals.games ||
+		a.story.summary.player.id - b.story.summary.player.id;
+	const best = new Map<string, { card: WrappedArchetype; fit: number; story: WrappedStory }>();
 	for (const story of stories) {
 		for (const card of story.cards) card.foil = false;
 		const card = story.cards[0];
 		if (!card) continue;
-		const strength = cardStrength(card, story);
+		const fit = cardFit(card);
+		if (fit < FOIL_FIT) continue;
 		const current = best.get(card.key);
-		const wins =
-			!current ||
-			strength > current.strength ||
-			(strength === current.strength &&
-				(story.summary.totals.games > current.story.summary.totals.games ||
-					(story.summary.totals.games === current.story.summary.totals.games &&
-						story.summary.player.id < current.story.summary.player.id)));
-		if (wins) best.set(card.key, { card, strength, story });
+		const candidate = { card, fit, story };
+		if (!current || ahead(candidate, current) < 0) best.set(card.key, candidate);
 	}
-	for (const { card } of best.values()) card.foil = true;
+	[...best.values()]
+		.sort(ahead)
+		.slice(0, FOILS_PER_YEAR)
+		.forEach(({ card }) => (card.foil = true));
 };
 
 export const buildWrappedStories = ({
