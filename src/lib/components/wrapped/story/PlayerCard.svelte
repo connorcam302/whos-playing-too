@@ -13,8 +13,8 @@
 		year: number;
 		// Shown on the face, e.g. "Your type" or "Also".
 		label: string;
-		// Set for a foil card: the metric the player ranked first for.
-		foilLabel?: string | null;
+		// The year's one foil of this card type.
+		foil?: boolean;
 		flipped: boolean;
 		// Resting tilt of the face-down card, in degrees.
 		tilt?: number;
@@ -27,14 +27,13 @@
 		player,
 		year,
 		label,
-		foilLabel = null,
+		foil = false,
 		flipped,
 		tilt = 0,
 		onflip
 	}: Props = $props();
 
 	let heroSlug = $derived(getHeroSlug(hero?.img));
-	let foil = $derived(foilLabel !== null);
 
 	// Foil sheen follows the pointer, or the phone's tilt where the browser
 	// reports it without a permission prompt.
@@ -72,7 +71,9 @@
 	type="button"
 	class="card-scene @container block aspect-[5/7] w-full outline-none focus-visible:ring-4 focus-visible:ring-[var(--accent)]"
 	aria-pressed={flipped}
-	aria-label={flipped ? `${label}: ${card.name}` : `Flip card: ${label}`}
+	aria-label={flipped
+		? `${label}: ${card.name}${foil ? ', the only foil this year' : ''}`
+		: `Flip card: ${label}`}
 	onpointermove={track}
 	onpointerleave={() => (pointer = { x: 50, y: 50 })}
 	style:--mx="{pointer.x}%"
@@ -143,7 +144,7 @@
 					<span
 						class="absolute top-[3cqw] left-[4cqw] max-w-[70%] truncate rounded-full px-[3cqw] py-[0.8cqw] font-display text-[3.8cqw] font-black tracking-wider uppercase {foil
 							? 'bg-zinc-200 text-zinc-900'
-							: 'bg-black/60 text-zinc-200'}">{foil ? `Foil · #1 ${foilLabel}` : label}</span
+							: 'bg-black/60 text-zinc-200'}">{foil ? `${label} · 1 of 1 foil` : label}</span
 					>
 				</div>
 				<div class="relative flex min-h-0 flex-1 flex-col gap-[1.5cqw] px-[6cqw] pt-[3cqw] pb-[5cqw]">

@@ -91,9 +91,6 @@
 				: (spare.shift() ?? summary.topHeroes[0] ?? null)
 		);
 	});
-	let foilLabel = $derived(
-		story.rankings.find((ranking) => ranking.key === story.foil[0])?.label.toLowerCase() ?? null
-	);
 	let cardsUp = $derived(handUp.filter(Boolean).length);
 
 	const flipCard = (position: number) => {
@@ -1092,14 +1089,14 @@
 							player={summary.player}
 							year={story.year}
 							label={position === 0 ? 'Your type' : 'Also'}
-							foilLabel={position === 0 ? foilLabel : null}
+							foil={card.foil}
 							flipped={handUp[position]}
 							tilt={position === 1 ? -6 : position === 2 ? 6 : 0}
 							onflip={() => flipCard(position)}
 						/>
 						{#if handUp[position]}
 							<Sparks
-								count={position === 0 ? (foilLabel ? 48 : 32) : 18}
+								count={card.foil ? 48 : position === 0 ? 32 : 18}
 								trigger={handFlips[position]}
 							/>
 						{/if}
@@ -1122,6 +1119,11 @@
 					</h2>
 					<p class="reveal text-lg text-zinc-200 italic" style="--delay: 160ms">{card.tagline}</p>
 					<p class="reveal text-sm text-zinc-400" style="--delay: 220ms">{card.evidence}</p>
+					{#if card.foil}
+						<p class="reveal text-sm font-semibold text-zinc-200" style="--delay: 260ms">
+							1 of 1: the only foil {card.name} in the group this year.
+						</p>
+					{/if}
 				{/key}
 				{#if cardsUp < story.cards.length}
 					<p class="text-sm text-zinc-500">

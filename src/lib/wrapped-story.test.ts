@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildWrappedReport, type WrappedRow } from './wrapped';
-import { assignArchetypes, buildWrappedStories, percentileOf } from './wrapped-story';
+import {
+	assignArchetypes,
+	awardFoils,
+	buildWrappedStories,
+	percentileOf,
+	type WrappedStory
+} from './wrapped-story';
 
 const yearStart = Date.UTC(2026, 0, 1) / 1000;
 const day = 24 * 60 * 60;
@@ -133,15 +139,37 @@ test('hero pool is in first-play order and daily counts use UK days', () => {
 	);
 });
 
-test('foil cards go to players ranked first, never for deaths', () => {
+test('each card type has one foil, for its best holder', () => {
 	const rows: WrappedRow[] = [];
 	for (let match = 1; match <= 12; match += 1) {
 		rows.push(row(match, { kills: 10, deaths: 1 }));
 		rows.push(row(match, { playerId: 2, username: 'Bravo', kills: 2, deaths: 9 }));
+		rows.push(row(match, { playerId: 3, username: 'Charlie', kills: 6, deaths: 5 }));
 	}
 	const { stories } = build(rows);
-	assert.ok(stories[1].foil.includes('kills'));
-	assert.ok(!stories[2].foil.includes('deaths'));
+	const held = Object.values(stories).flatMap((story) => story.cards);
+	const keys = new Set(held.map((card) => card.key));
+	for (const key of keys) {
+		assert.equal(held.filter((card) => card.key === key && card.foil).length, 1, key);
+	}
+});
+
+test('a shared card type foils for the stronger fit, then more games', () => {
+	const story = (id: number, games: number, score: number) =>
+		({
+			summary: { player: { id }, totals: { games, heroesPlayed: 0 }, monthly: [], topHeroes: [] },
+			cards: [{ key: 'assassin', score, foil: false }]
+		}) as unknown as WrappedStory;
+	const weaker = story(1, 50, 0.6);
+	const stronger = story(2, 20, 0.9);
+	awardFoils([weaker, stronger]);
+	assert.equal(weaker.cards[0].foil, false);
+	assert.equal(stronger.cards[0].foil, true);
+	const fewer = story(3, 10, 0.9);
+	const more = story(4, 30, 0.9);
+	awardFoils([fewer, more]);
+	assert.equal(more.cards[0].foil, true);
+	assert.equal(fewer.cards[0].foil, false);
 });
 
 test('every player is dealt three distinct cards, main type first', () => {

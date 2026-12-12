@@ -811,7 +811,7 @@
 			{@const slug = slugOf(entry.topHero?.img)}
 			<a
 				href="/wrapped/{story.year}/{entry.player.id}"
-				class="group relative flex min-h-24 flex-col justify-end overflow-hidden rounded-xl border p-2.5 transition-colors {entry.foil
+				class="group relative flex min-h-24 flex-col justify-end overflow-hidden rounded-xl border p-2.5 transition-colors {entry.foils > 0
 					? 'foil-border border-transparent'
 					: 'border-white/10 hover:border-[var(--accent)]'}"
 				style:--hero={heroColours[slug ?? ''] ?? 'var(--accent)'}
@@ -820,10 +820,10 @@
 					<img src={entry.topHero.img} alt="" class="absolute inset-0 h-full w-full object-cover opacity-30 transition-opacity group-hover:opacity-50" />
 				{/if}
 				<span class="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent"></span>
-				{#if entry.foil}
+				{#if entry.foils > 0}
 					<span
 						class="foil-chip absolute top-2 right-2 rounded-full px-2 py-0.5 font-display text-[10px] font-black tracking-wider text-zinc-950 uppercase"
-						>Foil</span
+						>{entry.foils > 1 ? `${entry.foils} foils` : 'Foil'}</span
 					>
 				{/if}
 				<span class="relative flex items-center gap-2">

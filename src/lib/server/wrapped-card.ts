@@ -82,7 +82,7 @@ const buildCard = (
 ) => {
 	const summary = story.summary;
 	const topHero = summary.topHeroes[0];
-	const foil = story.rankings.find((ranking) => ranking.key === story.foil[0]);
+	const foil = story.cards.find((card) => card.foil);
 
 	return el(
 		'div',
@@ -173,7 +173,7 @@ const buildCard = (
 											backgroundImage:
 												'linear-gradient(90deg, #f0abfc, #fde68a, #86efac, #7dd3fc, #c4b5fd)'
 										},
-										`FOIL · #1 ${foil.label.toUpperCase()}`
+										`1 OF 1 FOIL · ${foil.name.toUpperCase()}`
 									)
 								: null
 						])
@@ -296,7 +296,7 @@ const buildSummary = (
 	const heroes = summary.topHeroes.slice(0, 5);
 	const partner = summary.topPartners[0];
 	const role = summary.roles[0];
-	const foil = story.rankings.find((ranking) => ranking.key === story.foil[0]);
+	const foil = story.cards.find((card) => card.foil);
 	const side = story.cards.slice(1).map((card) => card.name);
 
 	return el(
@@ -331,7 +331,7 @@ const buildSummary = (
 								backgroundImage:
 									'linear-gradient(90deg, #f0abfc, #fde68a, #86efac, #7dd3fc, #c4b5fd)'
 							},
-							`FOIL · #1 ${foil.label.toUpperCase()}`
+							`1 OF 1 FOIL · ${foil.name.toUpperCase()}`
 						)
 					: null
 			]),

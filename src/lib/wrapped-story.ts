@@ -45,6 +45,8 @@ export type WrappedArchetype = {
 	tagline: string;
 	evidence: string;
 	score: number;
+	// The year's one foil of this card type: only its best holder gets it.
+	foil: boolean;
 };
 
 export type WrappedRankingKey =
@@ -171,8 +173,6 @@ export type WrappedStory = {
 	}[];
 	// Games per local (UK) calendar day, index 0 = 1 January.
 	daily: number[];
-	// Ranked #1 in the group for at least one metric: earns a foil card.
-	foil: WrappedRankingKey[];
 };
 
 type Metrics = {
@@ -378,7 +378,8 @@ const allRounder = (player: WrappedPlayer): WrappedArchetype => ({
 	name: 'The All-Rounder',
 	tagline: 'A bit of everything, done properly.',
 	evidence: `${player.totals.heroesPlayed} heroes across ${player.roles.length} positions`,
-	score: 0
+	score: 0,
+	foil: false
 });
 
 const cameo = (player: WrappedPlayer): WrappedArchetype => ({
@@ -386,7 +387,8 @@ const cameo = (player: WrappedPlayer): WrappedArchetype => ({
 	name: 'The Cameo',
 	tagline: 'In, out, unforgettable.',
 	evidence: `${player.totals.games} ${player.totals.games === 1 ? 'game' : 'games'} this year`,
-	score: 0
+	score: 0,
+	foil: false
 });
 
 // Always-true stand-ins that complete a hand when too few types fit.
@@ -397,7 +399,8 @@ const regular = (player: WrappedPlayer): WrappedArchetype => {
 		name: 'The Regular',
 		tagline: 'Always somewhere in the lobby.',
 		evidence: `Played in ${months} ${months === 1 ? 'month' : 'different months'}`,
-		score: 0
+		score: 0,
+		foil: false
 	};
 };
 
@@ -410,7 +413,8 @@ const loyalist = (player: WrappedPlayer): WrappedArchetype => {
 		evidence: hero
 			? `${hero.games} ${hero.games === 1 ? 'game' : 'games'} on ${hero.name}`
 			: 'One hero above the rest',
-		score: 0
+		score: 0,
+		foil: false
 	};
 };
 
@@ -433,7 +437,8 @@ const toArchetype = (
 	name: definition.name,
 	tagline: definition.tagline(player),
 	evidence: definition.evidence(metrics, percentiles, player),
-	score
+	score,
+	foil: false
 });
 
 // Side cards: the player's strongest other types, then stand-ins. Without
@@ -895,6 +900,46 @@ const groupBy = (rows: WrappedRow[]) => {
 	return map;
 };
 
+// How strongly a hand's card fits its holder, to pick the card's foil. Scored
+// types use their score; the stand-ins, all scored 0, use what they describe.
+const cardStrength = (card: WrappedArchetype, story: WrappedStory) => {
+	if (card.score > 0) return card.score;
+	const summary = story.summary;
+	switch (card.key) {
+		case 'all-rounder':
+			return summary.totals.heroesPlayed;
+		case 'regular':
+			return summary.monthly.filter((games) => games > 0).length;
+		case 'loyalist':
+			return summary.topHeroes[0]?.games ?? 0;
+		default:
+			return summary.totals.games;
+	}
+};
+
+// Every card type has one foil a year: of everyone holding that type, in any
+// position of their hand, the best fit gets it. Ties go to more games, then the
+// lower player ID.
+export const awardFoils = (stories: WrappedStory[]) => {
+	const best = new Map<string, { card: WrappedArchetype; strength: number; story: WrappedStory }>();
+	for (const story of stories) {
+		for (const card of story.cards) {
+			card.foil = false;
+			const strength = cardStrength(card, story);
+			const current = best.get(card.key);
+			const wins =
+				!current ||
+				strength > current.strength ||
+				(strength === current.strength &&
+					(story.summary.totals.games > current.story.summary.totals.games ||
+						(story.summary.totals.games === current.story.summary.totals.games &&
+							story.summary.player.id < current.story.summary.player.id)));
+			if (wins) best.set(card.key, { card, strength, story });
+		}
+	}
+	for (const { card } of best.values()) card.foil = true;
+};
+
 export const buildWrappedStories = ({
 	report,
 	rows,
@@ -1019,13 +1064,11 @@ export const buildWrappedStories = ({
 						}
 					: null,
 			rankings,
-			foil: rankings
-				.filter((ranking) => ranking.rank === 1 && ranking.key !== 'deaths')
-				.map((ranking) => ranking.key),
 			archetype,
 			cards: dealHand(archetype, player, metrics, percentiles),
 			roleHero: calculateRoleHero(playerRows, player.roles[0]?.role)
 		};
 	}
+	awardFoils(Object.values(stories));
 	return stories;
 };
