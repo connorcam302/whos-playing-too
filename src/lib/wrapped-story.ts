@@ -18,7 +18,7 @@ export const STORY_SIDE_CARD_THRESHOLD = 0.4;
 export const STORY_HAND_SIZE = 3;
 // The most foils a year, and how close to its type's peak score a main type
 // must be to foil: only #1 in the group at a stat, or a complete fit.
-export const FOILS_PER_YEAR = 3;
+export const FOILS_PER_YEAR = 5;
 export const FOIL_FIT = 0.98;
 
 export type WrappedArchetypeKey =
@@ -964,13 +964,16 @@ const cardFit = (card: WrappedArchetype) => {
 
 // Foils are rare: only a main type can be foil, only when the player is a true
 // standout for it (FOIL_FIT of the type's peak), one per type, and at most
-// FOILS_PER_YEAR a year, strongest fit first. Ties go to more games, then the
-// lower player ID.
-export const awardFoils = (stories: WrappedStory[]) => {
+// FOILS_PER_YEAR a year. They are spread around: players with fewer foils in
+// earlier years (pastFoils, by player ID) go first, then the strongest fit,
+// then more games, then the lower player ID.
+export const awardFoils = (stories: WrappedStory[], pastFoils: FoilCounts = {}) => {
+	const past = (story: WrappedStory) => pastFoils[story.summary.player.id] ?? 0;
 	const ahead = (
 		a: { fit: number; story: WrappedStory },
 		b: { fit: number; story: WrappedStory }
 	) =>
+		past(a.story) - past(b.story) ||
 		b.fit - a.fit ||
 		b.story.summary.totals.games - a.story.summary.totals.games ||
 		a.story.summary.player.id - b.story.summary.player.id;
@@ -991,15 +994,70 @@ export const awardFoils = (stories: WrappedStory[]) => {
 		.forEach(({ card }) => (card.foil = true));
 };
 
+// The hero art on each card in a hand: a different hero from the top three,
+// except the main type and types about the main hero, which show the main hero.
+export const getCardHeroes = (story: WrappedStory): (WrappedHeroArt | null)[] => {
+	const top = story.summary.topHeroes;
+	const spare = top.slice(1);
+	return story.cards.map((card, position) =>
+		position === 0 || card.key === 'one-trick' || card.key === 'loyalist'
+			? (top[0] ?? null)
+			: (spare.shift() ?? top[0] ?? null)
+	);
+};
+
+export type WrappedHeroArt = { id: number; name: string; img: string };
+
+// One year's hand in a player's card collection (the profile Cards tab).
+export type WrappedCollectionYear = {
+	year: number;
+	isComplete: boolean;
+	games: number;
+	player: WrappedPlayerRef;
+	cards: { card: WrappedArchetype; hero: WrappedHeroArt | null }[];
+};
+
+export const toCollectionYear = (story: WrappedStory): WrappedCollectionYear => {
+	const heroes = getCardHeroes(story);
+	return {
+		year: story.year,
+		isComplete: story.isComplete,
+		games: story.summary.totals.games,
+		player: story.summary.player,
+		cards: story.cards.map((card, position) => {
+			const hero = heroes[position];
+			return { card, hero: hero ? { id: hero.id, name: hero.name, img: hero.img } : null };
+		})
+	};
+};
+
+// Foils each player has been given, by player ID.
+export type FoilCounts = Record<number, number>;
+
+// Adds a year's foils to the running counts, for the next year's awardFoils.
+export const addFoils = (counts: FoilCounts, stories: WrappedStory[]): FoilCounts => {
+	const next = { ...counts };
+	for (const story of stories) {
+		if (story.cards[0]?.foil) {
+			const id = story.summary.player.id;
+			next[id] = (next[id] ?? 0) + 1;
+		}
+	}
+	return next;
+};
+
 export const buildWrappedStories = ({
 	report,
 	rows,
 	previousRows,
-	sideRows = rows
+	sideRows = rows,
+	pastFoils = {}
 }: {
 	report: WrappedReport;
 	rows: WrappedRow[];
 	previousRows: WrappedRow[] | null;
+	// Foils each player was given in earlier years, to spread this year's around.
+	pastFoils?: FoilCounts;
 	// Every tracked player in the year's matches, for teammates and stack sizes.
 	// Defaults to the eligible rows.
 	sideRows?: WrappedSideRow[];
@@ -1120,6 +1178,6 @@ export const buildWrappedStories = ({
 			roleHero: calculateRoleHero(playerRows, player.roles[0]?.role)
 		};
 	}
-	awardFoils(Object.values(stories));
+	awardFoils(Object.values(stories), pastFoils);
 	return stories;
 };

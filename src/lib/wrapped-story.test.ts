@@ -2,10 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildWrappedReport, type WrappedRow } from './wrapped';
 import {
+	addFoils,
 	assignArchetypes,
 	awardFoils,
+	FOILS_PER_YEAR,
 	buildWrappedStories,
 	percentileOf,
+	toCollectionYear,
 	type WrappedStory
 } from './wrapped-story';
 
@@ -139,7 +142,7 @@ test('hero pool is in first-play order and daily counts use UK days', () => {
 	);
 });
 
-test('foils are only ever main types, at most one per type and three a year', () => {
+test('foils are only ever main types, at most one per type and five a year', () => {
 	const rows: WrappedRow[] = [];
 	for (let match = 1; match <= 12; match += 1) {
 		rows.push(row(match, { kills: 10, deaths: 1 }));
@@ -155,10 +158,10 @@ test('foils are only ever main types, at most one per type and three a year', ()
 	for (const key of new Set(mains.map((card) => card.key))) {
 		assert.ok(mains.filter((card) => card.key === key && card.foil).length <= 1, key);
 	}
-	assert.ok(mains.filter((card) => card.foil).length <= 3);
+	assert.ok(mains.filter((card) => card.foil).length <= FOILS_PER_YEAR);
 });
 
-test('foils go to standouts only, never stand-ins, at most three a year', () => {
+test('foils go to standouts only, never stand-ins, at most five a year', () => {
 	const story = (id: number, games: number, key: string, score: number) =>
 		({
 			summary: { player: { id }, totals: { games } },
@@ -178,19 +181,35 @@ test('foils go to standouts only, never stand-ins, at most three a year', () => 
 	assert.equal(top.cards[1].foil, false);
 	assert.equal(cameo.cards[0].foil, false);
 
-	// Five standouts of different types: only the three with the most games foil.
+	// Seven standouts of different types: only the five with the most games foil.
 	const standouts = [
 		story(10, 100, 'closer', 0.9),
 		story(11, 400, 'kamikaze', 0.88),
 		story(12, 300, 'farmer', 1),
 		story(13, 200, 'night-shift', 0.92),
-		story(14, 50, 'difference-maker', 0.9)
+		story(14, 50, 'difference-maker', 0.9),
+		story(15, 250, 'guardian', 1),
+		story(16, 150, 'mid-menace', 1)
 	];
 	awardFoils(standouts);
-	assert.deepEqual(
-		standouts.filter((entry) => entry.cards[0].foil).map((entry) => entry.summary.player.id),
-		[11, 12, 13]
-	);
+	const foiled = () =>
+		standouts.filter((entry) => entry.cards[0].foil).map((entry) => entry.summary.player.id);
+	assert.deepEqual(foiled(), [11, 12, 13, 15, 16]);
+
+	// Players with fewer foils in earlier years go first, so the two busiest
+	// players, who already have foils, make way for the rest.
+	awardFoils(standouts, { 11: 2, 12: 1 });
+	assert.deepEqual(foiled(), [10, 13, 14, 15, 16]);
+
+	// Past foils feed the next year: one more for each main-type foil.
+	assert.deepEqual(addFoils({ 10: 1, 11: 2 }, standouts), {
+		10: 2,
+		11: 2,
+		13: 1,
+		14: 1,
+		15: 1,
+		16: 1
+	});
 });
 
 test('every player is dealt three distinct cards, main type first', () => {
@@ -211,6 +230,36 @@ test('every player is dealt three distinct cards, main type first', () => {
 	// A Cameo only gets side cards scored from their own games.
 	assert.equal(stories[3].cards[0].key, 'cameo');
 	assert.ok(stories[3].cards.slice(1).every((card) => card.key !== 'assassin'));
+});
+
+test("a collection year carries the hand with each card's hero art", () => {
+	const rows: WrappedRow[] = [];
+	for (let match = 1; match <= 20; match += 1) {
+		const hero =
+			match <= 10
+				? { heroId: 1, heroName: 'Axe' }
+				: match <= 16
+					? { heroId: 2, heroName: 'Lina' }
+					: { heroId: 3, heroName: 'Lion' };
+		rows.push(row(match, { kills: 12, ...hero }));
+	}
+	const { stories } = build(rows);
+	const entry = toCollectionYear(stories[1]);
+	assert.equal(entry.year, 2026);
+	assert.equal(entry.isComplete, true);
+	assert.equal(entry.games, 20);
+	assert.equal(entry.player.username, 'Alpha');
+	assert.deepEqual(
+		entry.cards.map(({ card }) => card.key),
+		stories[1].cards.map((card) => card.key)
+	);
+	// The main type shows the main hero; side cards take the next heroes,
+	// except types about the main hero.
+	assert.equal(entry.cards[0].hero?.name, 'Axe');
+	for (const { card, hero } of entry.cards.slice(1)) {
+		if (card.key === 'one-trick' || card.key === 'loyalist') assert.equal(hero?.name, 'Axe');
+		else assert.notEqual(hero?.name, 'Axe');
+	}
 });
 
 test('the role hero is the most played hero in the top position', () => {

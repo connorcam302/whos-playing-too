@@ -11,7 +11,7 @@ Baseline reviewed against the working tree on **21 October 2026**, including exi
 | Architecture and shared rules   | [Architecture](architecture.md)               | Accounts, stored data, providers, visibility, preferences, assets                  |
 | Home and analytics              | [Dashboards](features/dashboards.md)          | Recent games, refresh, weekly digest, awards, group stats, comparison              |
 | Match browsing and analysis     | [Matches](features/matches.md)                | Filters, query builder, pagination, modal, full analysis, role edits               |
-| Player profiles                 | [Players](features/players.md)                | Tabs, overview, accounts, hero pool, ownership, records, teammates                 |
+| Player profiles                 | [Players](features/players.md)                | Tabs, overview, accounts, hero pool, ownership, records, teammates, Wrapped cards  |
 | Hero and role rankings          | [Rankings](features/rankings.md)              | Hero score, calibration, ownership, history, monthly roles, MMR, diagnostics       |
 | Records                         | [Records](features/records.md)                | Categories, defaults, URL filters, match versus performance records, streaks       |
 | Annual recap                    | [Wrapped](features/wrapped.md)                | Group recap, group and personal stories, player types, awards, share card, caching |

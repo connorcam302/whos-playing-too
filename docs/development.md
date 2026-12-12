@@ -51,6 +51,7 @@ These are application endpoints, not a versioned external API. Route file names 
 | GET `/api/matches/[id]/stratz/[section]` | Lazy timeline/economy/combat data                        |
 | POST `/api/matches/list`                 | Resolve weekly award references for a person             |
 | GET `/api/player/[id]/overview`          | Fourteen-day overview plus latest appearance; no-store   |
+| GET `/api/player/[id]/wrapped-cards`     | Wrapped card collection, one hand per open year          |
 | GET `/api/stats/[id]`                    | Filtered comparison/profile statistics                   |
 | GET `/api/records`                       | Group record sets with normalized filters                |
 | GET `/api/item/[id]`                     | Item detail lookup                                       |

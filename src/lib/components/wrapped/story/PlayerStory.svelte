@@ -10,6 +10,7 @@
 	import { getRoleIcon, getRoleName } from '$lib/functions';
 	import {
 		STORY_POOL_GAMES,
+		getCardHeroes,
 		type WrappedStory,
 		type WrappedStreakGame
 	} from '$lib/wrapped-story';
@@ -85,16 +86,8 @@
 		story.isComplete ? `${story.year - 1}` : `this point in ${story.year - 1}`
 	);
 
-	// Each card shows a different hero from the top three, except types about
-	// the main hero, which show it.
-	let cardHeroes = $derived.by(() => {
-		const spare = summary.topHeroes.slice(1);
-		return story.cards.map((card, position) =>
-			position === 0 || card.key === 'one-trick' || card.key === 'loyalist'
-				? (summary.topHeroes[0] ?? null)
-				: (spare.shift() ?? summary.topHeroes[0] ?? null)
-		);
-	});
+	// The hero art on each card (see getCardHeroes).
+	let cardHeroes = $derived(getCardHeroes(story));
 	let cardsUp = $derived(handUp.filter(Boolean).length);
 
 	const flipCard = (position: number) => {

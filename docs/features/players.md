@@ -10,7 +10,7 @@ Sources: `src/routes/player/[id]/+page.server.ts`, `+page.svelte`, `ProfileBanne
 
 ## Tabs and state
 
-The URL `tab` supports `home`, `matches`, `stats`, `heroes`, `ownership`, `records` and `teammates`. Home is the default and removes the parameter. The older `hero-pool` value maps to Heroes. Tab navigation preserves other query parameters. Most tab filters are owned by their individual components; do not assume every filter is encoded in the profile URL.
+The URL `tab` supports `home`, `matches`, `stats`, `heroes`, `ownership`, `records`, `teammates` and `cards`. Home is the default and removes the parameter. The older `hero-pool` value maps to Heroes. Tab navigation preserves other query parameters. Most tab filters are owned by their individual components; do not assume every filter is encoded in the profile URL.
 
 | Tab       | Behavior                                                              | Main component            |
 | --------- | --------------------------------------------------------------------- | ------------------------- |
@@ -21,6 +21,7 @@ The URL `tab` supports `home`, `matches`, `stats`, `heroes`, `ownership`, `recor
 | Ownership | Hero/core-support standing, leaders and calibration progress          | `ProfileOwnership.svelte` |
 | Records   | Person-specific performance, match and run records                    | `ProfileRecords.svelte`   |
 | Teammates | Shared match results with other tracked people                        | `ProfileTeammates.svelte` |
+| Cards     | Every Wrapped player card the person has collected, by year           | `ProfileCards.svelte`     |
 
 ## Time windows and hero pool
 
@@ -38,6 +39,12 @@ Teammate data comes from `getPlayerTeammateStats`; preserve same-side/opponent d
 
 The compact current-player overview on Home is another data flow: fourteen-day summaries and a latest match, rather than the profile's 31-day recent panels. See [Dashboards](dashboards.md).
 
+## Wrapped card collection
+
+The Cards tab shows every hand the person has been dealt in [Wrapped](wrapped.md), newest year first: one row of three cards per open year (from 2021 to the latest open year) in which they have a story. Each row shows the year, a "Year to date" chip for the current year, the year's game count and a button to play that year's personal story. Each card is the same face-up `PlayerCard` as the story, labelled "Player type" for the main type and "Also" for side cards, with the hero art and foil finish it has in that year's hand; the evidence line sits under each card from the small breakpoint up. Cards show still art; clicking one plays its animated render (one at a time) and clicking it again stops it. The header counts cards and foils. Card rules (types, side cards, foils and hero art) are in the Wrapped guide.
+
+The tab mounts only when selected and then fetches `GET /api/player/[id]/wrapped-cards` (`private, max-age=300`), which calls `getWrappedCollection` in `src/lib/server/wrapped.ts`. That reuses each year's cached Wrapped bundle, so the first open after a restart builds every year and can be slow; later opens are fast. The response is `WrappedCollectionYear[]` from `toCollectionYear` in `src/lib/wrapped-story.ts`. Because it follows Wrapped's population rules, a person hidden from group stats, or with no games over 15 minutes in any open year, sees the empty state, and current-year cards (and foils) can change until the year ends. A failed request shows a retry button.
+
 ## Verification when changing this feature
 
-Check a known person, nonexistent ID, multiple linked accounts, missing Steam summaries, timed-out panels, empty history, profile tab links, old `hero-pool` links and each pool limit. For filters, confirm the intended teammate semantics and account inclusion. Profile totals and group rankings can legitimately differ due to visibility, smurfs, duration and time windows.
+Check a known person, nonexistent ID, the Cards tab for a person with and without Wrapped years, multiple linked accounts, missing Steam summaries, timed-out panels, empty history, profile tab links, old `hero-pool` links and each pool limit. For filters, confirm the intended teammate semantics and account inclusion. Profile totals and group rankings can legitimately differ due to visibility, smurfs, duration and time windows.

@@ -50,6 +50,7 @@
 	import ProfileTeammates from './ProfileTeammates.svelte';
 	import ProfileHeroes from './ProfileHeroes.svelte';
 	import ProfileOwnership from './ProfileOwnership.svelte';
+	import ProfileCards from './ProfileCards.svelte';
 	import { pushState } from '$app/navigation';
 	import { page } from '$app/state';
 
@@ -108,7 +109,8 @@
 		| 'ownership'
 		| 'matches'
 		| 'records'
-		| 'teammates';
+		| 'teammates'
+		| 'cards';
 
 	const profileTabs: ProfileTab[] = [
 		'home',
@@ -117,7 +119,8 @@
 		'heroes',
 		'ownership',
 		'records',
-		'teammates'
+		'teammates',
+		'cards'
 	];
 
 	const getUrlTab = (url: URL) => {
@@ -172,14 +175,15 @@ This Month: ${recentStats.wins} - ${recentStats.losses}`}
 		}}
 		class="flex w-full max-w-6xl flex-col items-stretch gap-3"
 	>
-		<Tabs.List class="grid h-auto w-full grid-cols-2 gap-1 rounded-lg border border-zinc-700 bg-card sm:inline-grid sm:w-fit sm:grid-cols-7">
+		<Tabs.List class="grid h-auto w-full grid-cols-2 gap-1 rounded-lg border border-zinc-700 bg-card sm:inline-grid sm:w-fit sm:grid-cols-8">
 			<Tabs.Trigger class="min-h-10 data-[state=active]:bg-zinc-900 data-[state=active]:text-zinc-100 data-[state=active]:shadow-none" value="home">Home</Tabs.Trigger>
 			<Tabs.Trigger class="min-h-10 data-[state=active]:bg-zinc-900 data-[state=active]:text-zinc-100 data-[state=active]:shadow-none" value="matches">Matches</Tabs.Trigger>
 			<Tabs.Trigger class="min-h-10 data-[state=active]:bg-zinc-900 data-[state=active]:text-zinc-100 data-[state=active]:shadow-none" value="stats">Stats</Tabs.Trigger>
 			<Tabs.Trigger class="min-h-10 data-[state=active]:bg-zinc-900 data-[state=active]:text-zinc-100 data-[state=active]:shadow-none" value="heroes">Heroes</Tabs.Trigger>
 			<Tabs.Trigger class="min-h-10 data-[state=active]:bg-zinc-900 data-[state=active]:text-zinc-100 data-[state=active]:shadow-none" value="ownership">Ownership</Tabs.Trigger>
 			<Tabs.Trigger class="min-h-10 data-[state=active]:bg-zinc-900 data-[state=active]:text-zinc-100 data-[state=active]:shadow-none" value="records">Records</Tabs.Trigger>
-			<Tabs.Trigger class="col-span-2 min-h-10 data-[state=active]:bg-zinc-900 data-[state=active]:text-zinc-100 data-[state=active]:shadow-none sm:col-span-1" value="teammates">Teammates</Tabs.Trigger>
+			<Tabs.Trigger class="min-h-10 data-[state=active]:bg-zinc-900 data-[state=active]:text-zinc-100 data-[state=active]:shadow-none" value="teammates">Teammates</Tabs.Trigger>
+			<Tabs.Trigger class="min-h-10 data-[state=active]:bg-zinc-900 data-[state=active]:text-zinc-100 data-[state=active]:shadow-none" value="cards">Cards</Tabs.Trigger>
 		</Tabs.List>
 		<Tabs.Content value="home" class="w-full"><ProfileHome {data} /></Tabs.Content>
 		<Tabs.Content value="matches" class="w-full">
@@ -192,5 +196,10 @@ This Month: ${recentStats.wins} - ${recentStats.losses}`}
 		<Tabs.Content value="ownership" class="w-full"><ProfileOwnership {data} /></Tabs.Content>
 		<Tabs.Content value="records" class="w-full min-w-0"><ProfileRecords {data} /></Tabs.Content>
 		<Tabs.Content value="teammates" class="w-full"><ProfileTeammates {data} /></Tabs.Content>
+		<Tabs.Content value="cards" class="w-full">
+			{#if selectedTab === 'cards'}
+				<ProfileCards {data} />
+			{/if}
+		</Tabs.Content>
 	</Tabs.Root>
 </div>

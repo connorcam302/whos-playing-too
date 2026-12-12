@@ -4,19 +4,30 @@ import { accounts, heroes, matchData, matches, players } from '$lib/server/schem
 import { hiddenFromAggregatePlayerIds } from '$lib/server/visibility-config';
 import {
 	buildWrappedReport,
+	getLatestWrappedYear,
 	getWrappedYearBounds,
 	WRAPPED_FIRST_YEAR,
 	dedupePlayerMatches,
 	type WrappedReport,
 	type WrappedRow
 } from '$lib/wrapped';
-import { buildWrappedStories, type WrappedSideRow, type WrappedStory } from '$lib/wrapped-story';
+import {
+	addFoils,
+	buildWrappedStories,
+	toCollectionYear,
+	type FoilCounts,
+	type WrappedCollectionYear,
+	type WrappedSideRow,
+	type WrappedStory
+} from '$lib/wrapped-story';
 import { buildWrappedGroupStory, type WrappedGroupStory } from '$lib/wrapped-group-story';
 
 type WrappedBundle = {
 	report: WrappedReport;
 	stories: Record<number, WrappedStory>;
 	group: WrappedGroupStory | null;
+	// Foils each player has been given up to and including this year.
+	foilsThrough: FoilCounts;
 };
 
 // Finished years never change, so they can be cached for much longer.
@@ -101,15 +112,25 @@ const buildBundle = async (year: number): Promise<WrappedBundle> => {
 			? previous.end
 			: Math.min(previous.end, previous.start + (nowSeconds - bounds.start));
 
-	const [rows, previousRows, sideRows] = await Promise.all([
+	// Foils are spread across years, so a year needs the foils given before it:
+	// the previous year's bundle, which in turn builds (or reuses) the years before.
+	const [rows, previousRows, sideRows, pastFoils] = await Promise.all([
 		loadRows(bounds.start, bounds.end),
 		year > WRAPPED_FIRST_YEAR ? loadRows(previous.start, previousEnd) : Promise.resolve(null),
-		loadSideRows(bounds.start, bounds.end)
+		loadSideRows(bounds.start, bounds.end),
+		year > WRAPPED_FIRST_YEAR
+			? getWrappedBundle(year - 1).then((bundle) => bundle.foilsThrough)
+			: Promise.resolve({})
 	]);
 
 	const report = buildWrappedReport({ year, rows, previousRows, now });
-	const stories = buildWrappedStories({ report, rows, previousRows, sideRows });
-	return { report, stories, group: buildWrappedGroupStory({ report, rows, stories, sideRows }) };
+	const stories = buildWrappedStories({ report, rows, previousRows, sideRows, pastFoils });
+	return {
+		report,
+		stories,
+		group: buildWrappedGroupStory({ report, rows, stories, sideRows }),
+		foilsThrough: addFoils(pastFoils, Object.values(stories))
+	};
 };
 
 const getWrappedBundle = async (year: number): Promise<WrappedBundle> => {
@@ -140,3 +161,12 @@ export const getWrappedStory = async (
 
 export const getWrappedGroupStory = async (year: number): Promise<WrappedGroupStory | null> =>
 	(await getWrappedBundle(year)).group;
+
+// Every hand the player has been dealt, newest year first: one entry per open
+// Wrapped year in which they have a story. Builds (or reuses) each year's bundle.
+export const getWrappedCollection = async (playerId: number): Promise<WrappedCollectionYear[]> => {
+	const years: number[] = [];
+	for (let year = getLatestWrappedYear(); year >= WRAPPED_FIRST_YEAR; year -= 1) years.push(year);
+	const stories = await Promise.all(years.map((year) => getWrappedStory(year, playerId)));
+	return stories.flatMap((story) => (story ? [toCollectionYear(story)] : []));
+};
