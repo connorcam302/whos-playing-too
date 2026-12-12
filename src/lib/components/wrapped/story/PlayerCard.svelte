@@ -138,31 +138,51 @@
 							: 'ring-[var(--accent)]'}"
 					/>
 					<span
-						class="absolute top-[3cqw] right-[4cqw] font-display text-[4.5cqw] font-black tracking-[0.25em] text-white/80"
-						>{year}</span
-					>
-					<span
-						class="absolute top-[3cqw] left-[4cqw] max-w-[70%] truncate rounded-full px-[3cqw] py-[0.8cqw] font-display text-[3.8cqw] font-black tracking-wider uppercase {foil
+						class="absolute top-[3cqw] left-[4cqw] max-w-[92%] truncate rounded-full px-[3cqw] py-[0.8cqw] font-display text-[3.8cqw] font-black tracking-wider uppercase {foil
 							? 'bg-zinc-200 text-zinc-900'
 							: 'bg-black/60 text-zinc-200'}">{foil ? `${label} · 1 of 1 foil` : label}</span
 					>
 				</div>
-				<div class="relative flex min-h-0 flex-1 flex-col gap-[1.5cqw] px-[6cqw] pt-[3cqw] pb-[5cqw]">
+				<div class="relative flex min-h-0 flex-1 flex-col gap-[1.5cqw] px-[6cqw] pt-[3cqw] pb-[3.5cqw]">
 					<span
 						class="truncate font-display text-[4.5cqw] font-semibold tracking-wide uppercase {foil
 							? 'text-zinc-600'
 							: 'text-zinc-400'}">{player.username}</span
 					>
-					<span
-						class="font-display text-[9cqw] leading-[0.95] font-black uppercase {foil
-							? 'text-zinc-900'
-							: 'text-[var(--accent)]'}">{card.name}</span
-					>
+					<!-- Name and headline stat side by side, like a trading card's name and HP. -->
+					<div class="flex items-start justify-between gap-[3cqw]">
+						<span
+							class="font-display text-[9cqw] leading-[0.95] font-black uppercase {foil
+								? 'text-zinc-900'
+								: 'text-[var(--accent)]'}">{card.name}</span
+						>
+						<span class="flex shrink-0 flex-col items-end leading-none">
+							<span
+								class="font-display text-[9cqw] font-black tabular-nums {foil
+									? 'text-zinc-900'
+									: 'text-white'}">{card.stat.value}</span
+							>
+							<span
+								class="mt-[0.8cqw] font-display text-[3.2cqw] font-bold tracking-wider uppercase {foil
+									? 'text-zinc-600'
+									: 'text-zinc-400'}">{card.stat.label}</span
+							>
+						</span>
+					</div>
 					<span
 						class="mt-auto line-clamp-2 text-[5cqw] leading-tight italic {foil
 							? 'text-zinc-700'
 							: 'text-zinc-300'}">{card.tagline}</span
 					>
+					<!-- Set line along the foot, like the edition and number on a trading card. -->
+					<div
+						class="flex items-center justify-between gap-[2cqw] border-t pt-[1.5cqw] whitespace-nowrap font-display text-[3.4cqw] font-bold tracking-[0.2em] uppercase {foil
+							? 'border-zinc-400 text-zinc-600'
+							: 'border-white/10 text-zinc-500'}"
+					>
+						<span class="truncate">Wrapped {year}</span>
+						{#if foil}<span class="shrink-0 text-zinc-800">★ 1/1</span>{/if}
+					</div>
 				</div>
 				{#if foil}
 					{@render shine()}

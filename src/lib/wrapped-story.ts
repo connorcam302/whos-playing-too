@@ -45,9 +45,13 @@ export type WrappedArchetype = {
 	tagline: string;
 	evidence: string;
 	score: number;
+	// The card's headline number, shown in its corner like a trading card's HP.
+	stat: WrappedCardStat;
 	// The year's one foil of this card type: only its best holder gets it.
 	foil: boolean;
 };
+
+export type WrappedCardStat = { value: string; label: string };
 
 export type WrappedRankingKey =
 	| 'games'
@@ -200,6 +204,7 @@ type ArchetypeDefinition = {
 	tagline: (player: WrappedPlayer) => string;
 	score: (metrics: Metrics, p: Percentiles) => number;
 	evidence: (metrics: Metrics, p: Percentiles, player: WrappedPlayer) => string;
+	stat: (metrics: Metrics, player: WrappedPlayer) => WrappedCardStat;
 	// Scored without group percentiles, so it can be a side card for a Cameo.
 	solo?: boolean;
 };
@@ -247,12 +252,17 @@ const rankOf = (value: number, values: number[]) =>
 const percentPhrase = (p: number) =>
 	p >= 0.999 ? 'more than anyone in the group' : `more than ${Math.round(p * 100)}% of the group`;
 
+const percent = (share: number) => `${Math.round(share * 100)}%`;
+const compact = (value: number) =>
+	value >= 1000 ? `${round(value / 1000)}k` : `${Math.round(value)}`;
+
 const roleScore = (share: number, metric: number) => cap(0.5 * cap(share / 0.6) + 0.5 * metric);
 
 const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'farmer',
 		name: 'The Farmer',
+		stat: (m) => ({ value: `${Math.round(m.gpm ?? 0)}`, label: 'GPM' }),
 		tagline: () => 'Last hits first, questions later.',
 		score: (m, p) =>
 			m.roleShares[1] >= 0.35 && m.gpm !== null ? roleScore(m.roleShares[1], p.gpm) : 0,
@@ -262,6 +272,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'mid-menace',
 		name: 'The Mid Menace',
+		stat: (m) => ({ value: percent(m.roleShares[2]), label: 'Mid' }),
 		tagline: () => 'Solo lane, solo ego.',
 		score: (m, p) => (m.roleShares[2] >= 0.35 ? roleScore(m.roleShares[2], p.kills) : 0),
 		evidence: (m) => `${Math.round(m.roleShares[2] * 100)}% of games in the mid lane`
@@ -269,6 +280,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'frontliner',
 		name: 'The Frontliner',
+		stat: (m) => ({ value: percent(m.roleShares[3]), label: 'Offlane' }),
 		tagline: () => 'First in. Last out, eventually.',
 		score: (m, p) =>
 			m.roleShares[3] >= 0.35 ? roleScore(m.roleShares[3], (p.deaths + p.assists) / 2) : 0,
@@ -277,6 +289,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'playmaker',
 		name: 'The Playmaker',
+		stat: (m) => ({ value: percent(m.roleShares[4]), label: 'Pos 4' }),
 		tagline: () => 'Smoke, gank, repeat.',
 		score: (m, p) => (m.roleShares[4] >= 0.35 ? roleScore(m.roleShares[4], p.assists) : 0),
 		evidence: (m) => `${Math.round(m.roleShares[4] * 100)}% of games as a soft support`
@@ -284,6 +297,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'guardian',
 		name: 'The Guardian Angel',
+		stat: (m) => ({ value: percent(m.roleShares[5]), label: 'Pos 5' }),
 		tagline: () => 'Wards up, ego down.',
 		score: (m, p) => (m.roleShares[5] >= 0.35 ? roleScore(m.roleShares[5], p.assists) : 0),
 		evidence: (m) => `${Math.round(m.roleShares[5] * 100)}% of games as a hard support`
@@ -291,6 +305,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'assassin',
 		name: 'The Assassin',
+		stat: (m) => ({ value: `${round(m.kills)}`, label: 'Kills/game' }),
 		tagline: () => 'If it moves, it dies.',
 		score: (_, p) => p.kills * 0.9,
 		evidence: (m, p) => `${round(m.kills)} kills a game, ${percentPhrase(p.kills)}`
@@ -298,6 +313,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'kamikaze',
 		name: 'The Kamikaze',
+		stat: (m) => ({ value: `${round(m.deaths)}`, label: 'Deaths/game' }),
 		tagline: () => 'Death is just a long respawn timer.',
 		score: (_, p) => p.deaths * 0.88,
 		evidence: (m, p) => `${round(m.deaths)} deaths a game, ${percentPhrase(p.deaths)}`
@@ -305,6 +321,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'glass-cannon',
 		name: 'The Glass Cannon',
+		stat: (m) => ({ value: compact(m.heroDamage ?? 0), label: 'Dmg/game' }),
 		tagline: () => 'All damage, no apologies.',
 		score: (m, p) => (m.heroDamage === null ? 0 : p.heroDamage * 0.88),
 		evidence: (m, p) =>
@@ -313,6 +330,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'closer',
 		name: 'The Closer',
+		stat: (m) => ({ value: `${Math.round(m.winRate)}%`, label: 'Win rate' }),
 		tagline: () => 'Wins more than anyone has a right to.',
 		score: (_, p) => p.winRate * 0.9,
 		evidence: (m, p) => `${round(m.winRate)}% win rate, ${percentPhrase(p.winRate)}`
@@ -320,6 +338,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'difference-maker',
 		name: 'The Difference Maker',
+		stat: (m) => ({ value: `${round(m.impact)}`, label: 'Impact' }),
 		tagline: () => 'Impact that carries the stack.',
 		score: (_, p) => p.impact * 0.9,
 		evidence: (m, p) => `${round(m.impact)} average impact, ${percentPhrase(p.impact)}`
@@ -327,6 +346,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'grinder',
 		name: 'The Grinder',
+		stat: (m) => ({ value: m.games.toLocaleString('en-GB'), label: 'Games' }),
 		tagline: () => 'Queue, play, repeat. All year.',
 		score: (_, p) => p.games * 0.9,
 		evidence: (m, p) => `${m.games.toLocaleString('en-GB')} games, ${percentPhrase(p.games)}`
@@ -334,6 +354,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'one-trick',
 		name: 'The One-Trick',
+		stat: (m) => ({ value: percent(m.topHeroShare), label: 'One hero' }),
 		tagline: (player) => `${player.topHeroes[0]?.name ?? 'One hero'} or nothing.`,
 		score: (m) => cap(m.topHeroShare / 0.3) * 0.95,
 		solo: true,
@@ -343,6 +364,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'hoarder',
 		name: 'The Hero Hoarder',
+		stat: (m) => ({ value: `${m.heroes}`, label: 'Heroes' }),
 		tagline: () => 'Gotta play them all.',
 		score: (_, p) => p.heroes * 0.88,
 		evidence: (m, p) => `${m.heroes} different heroes, ${percentPhrase(p.heroes)}`
@@ -350,6 +372,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'night-shift',
 		name: 'The Night Shift',
+		stat: (m) => ({ value: percent(m.lateShare), label: 'After 12am' }),
 		tagline: () => 'The best games start after midnight.',
 		score: (m) => cap(m.lateShare / 0.3) * 0.92,
 		solo: true,
@@ -358,6 +381,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'lone-wolf',
 		name: 'The Lone Wolf',
+		stat: (m) => ({ value: percent(m.soloShare), label: 'Solo' }),
 		tagline: () => 'Solo queue, by choice.',
 		score: (m) => (m.soloShare >= 0.4 ? cap(m.soloShare / 0.6) * 0.9 : 0),
 		solo: true,
@@ -366,6 +390,7 @@ const archetypes: ArchetypeDefinition[] = [
 	{
 		key: 'stack-captain',
 		name: 'The Stack Captain',
+		stat: (m) => ({ value: `${m.partners}`, label: 'Stackmates' }),
 		tagline: () => 'Never queues alone.',
 		score: (m, p) => p.partners * (1 - m.soloShare) * 0.95,
 		evidence: (m) =>
@@ -379,6 +404,7 @@ const allRounder = (player: WrappedPlayer): WrappedArchetype => ({
 	tagline: 'A bit of everything, done properly.',
 	evidence: `${player.totals.heroesPlayed} heroes across ${player.roles.length} positions`,
 	score: 0,
+	stat: { value: `${player.totals.heroesPlayed}`, label: 'Heroes' },
 	foil: false
 });
 
@@ -388,6 +414,7 @@ const cameo = (player: WrappedPlayer): WrappedArchetype => ({
 	tagline: 'In, out, unforgettable.',
 	evidence: `${player.totals.games} ${player.totals.games === 1 ? 'game' : 'games'} this year`,
 	score: 0,
+	stat: { value: `${player.totals.games}`, label: player.totals.games === 1 ? 'Game' : 'Games' },
 	foil: false
 });
 
@@ -400,6 +427,7 @@ const regular = (player: WrappedPlayer): WrappedArchetype => {
 		tagline: 'Always somewhere in the lobby.',
 		evidence: `Played in ${months} ${months === 1 ? 'month' : 'different months'}`,
 		score: 0,
+		stat: { value: `${months}`, label: months === 1 ? 'Month' : 'Months' },
 		foil: false
 	};
 };
@@ -414,6 +442,7 @@ const loyalist = (player: WrappedPlayer): WrappedArchetype => {
 			? `${hero.games} ${hero.games === 1 ? 'game' : 'games'} on ${hero.name}`
 			: 'One hero above the rest',
 		score: 0,
+		stat: { value: `${hero?.games ?? 0}`, label: hero?.games === 1 ? 'Game' : 'Games' },
 		foil: false
 	};
 };
@@ -438,6 +467,7 @@ const toArchetype = (
 	tagline: definition.tagline(player),
 	evidence: definition.evidence(metrics, percentiles, player),
 	score,
+	stat: definition.stat(metrics, player),
 	foil: false
 });
 
@@ -917,25 +947,25 @@ const cardStrength = (card: WrappedArchetype, story: WrappedStory) => {
 	}
 };
 
-// Every card type has one foil a year: of everyone holding that type, in any
-// position of their hand, the best fit gets it. Ties go to more games, then the
-// lower player ID.
+// Every card type has one foil a year, and it is always a main type: of the
+// players whose main type it is, the best fit gets it. Side cards are never foil.
+// Ties go to more games, then the lower player ID.
 export const awardFoils = (stories: WrappedStory[]) => {
 	const best = new Map<string, { card: WrappedArchetype; strength: number; story: WrappedStory }>();
 	for (const story of stories) {
-		for (const card of story.cards) {
-			card.foil = false;
-			const strength = cardStrength(card, story);
-			const current = best.get(card.key);
-			const wins =
-				!current ||
-				strength > current.strength ||
-				(strength === current.strength &&
-					(story.summary.totals.games > current.story.summary.totals.games ||
-						(story.summary.totals.games === current.story.summary.totals.games &&
-							story.summary.player.id < current.story.summary.player.id)));
-			if (wins) best.set(card.key, { card, strength, story });
-		}
+		for (const card of story.cards) card.foil = false;
+		const card = story.cards[0];
+		if (!card) continue;
+		const strength = cardStrength(card, story);
+		const current = best.get(card.key);
+		const wins =
+			!current ||
+			strength > current.strength ||
+			(strength === current.strength &&
+				(story.summary.totals.games > current.story.summary.totals.games ||
+					(story.summary.totals.games === current.story.summary.totals.games &&
+						story.summary.player.id < current.story.summary.player.id)));
+		if (wins) best.set(card.key, { card, strength, story });
 	}
 	for (const { card } of best.values()) card.foil = true;
 };

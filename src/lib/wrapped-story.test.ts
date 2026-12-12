@@ -139,7 +139,7 @@ test('hero pool is in first-play order and daily counts use UK days', () => {
 	);
 });
 
-test('each card type has one foil, for its best holder', () => {
+test('foils are only ever main types, one per type', () => {
 	const rows: WrappedRow[] = [];
 	for (let match = 1; match <= 12; match += 1) {
 		rows.push(row(match, { kills: 10, deaths: 1 }));
@@ -147,14 +147,17 @@ test('each card type has one foil, for its best holder', () => {
 		rows.push(row(match, { playerId: 3, username: 'Charlie', kills: 6, deaths: 5 }));
 	}
 	const { stories } = build(rows);
-	const held = Object.values(stories).flatMap((story) => story.cards);
-	const keys = new Set(held.map((card) => card.key));
-	for (const key of keys) {
-		assert.equal(held.filter((card) => card.key === key && card.foil).length, 1, key);
+	const all = Object.values(stories);
+	for (const story of all) {
+		assert.ok(story.cards.slice(1).every((card) => !card.foil));
+	}
+	const mains = all.map((story) => story.cards[0]);
+	for (const key of new Set(mains.map((card) => card.key))) {
+		assert.equal(mains.filter((card) => card.key === key && card.foil).length, 1, key);
 	}
 });
 
-test('a shared card type foils for the stronger fit, then more games', () => {
+test('a shared main type foils for the stronger fit, then more games', () => {
 	const story = (id: number, games: number, score: number) =>
 		({
 			summary: { player: { id }, totals: { games, heroesPlayed: 0 }, monthly: [], topHeroes: [] },
@@ -170,6 +173,16 @@ test('a shared card type foils for the stronger fit, then more games', () => {
 	awardFoils([fewer, more]);
 	assert.equal(more.cards[0].foil, true);
 	assert.equal(fewer.cards[0].foil, false);
+	const sideOnly = {
+		...story(5, 99, 1),
+		cards: [
+			{ key: 'grinder', score: 0.1, foil: false },
+			{ key: 'assassin', score: 1, foil: false }
+		]
+	} as unknown as WrappedStory;
+	awardFoils([weaker, sideOnly]);
+	assert.equal(sideOnly.cards[1].foil, false);
+	assert.equal(weaker.cards[0].foil, true);
 });
 
 test('every player is dealt three distinct cards, main type first', () => {

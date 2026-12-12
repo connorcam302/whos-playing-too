@@ -75,9 +75,8 @@ export type WrappedGroupStory = {
 		hours: number;
 		avgImpact: number;
 		archetype: string;
-		// Whether the main type is foil, and the side cards that are foil, by name.
-		mainFoil: boolean;
-		sideFoils: string[];
+		// Whether the main type is the year's foil of that type.
+		foil: boolean;
 		topHero: Hero | null;
 	}[];
 	// Every hero picked this year, in first-pick order.
@@ -349,12 +348,7 @@ export const buildWrappedGroupStory = ({
 					hours: player.totals.hours,
 					avgImpact: player.totals.avgImpact,
 					archetype: story?.archetype.name ?? '',
-					mainFoil: story?.cards[0]?.foil ?? false,
-					sideFoils:
-						story?.cards
-							.slice(1)
-							.filter((card) => card.foil)
-							.map((card) => card.name) ?? [],
+					foil: story?.cards[0]?.foil ?? false,
 					topHero: top ? { id: top.id, name: top.name, img: top.img } : null
 				};
 			}),

@@ -813,10 +813,9 @@
 	<div class="reveal grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4" style="--delay: 360ms">
 		{#each story.roster as entry (entry.player.id)}
 			{@const slug = slugOf(entry.topHero?.img)}
-			{@const hasFoil = entry.mainFoil || entry.sideFoils.length > 0}
 			<a
 				href="/wrapped/{story.year}/{entry.player.id}"
-				class="group relative flex min-h-24 flex-col justify-end overflow-hidden rounded-xl border p-2.5 transition-colors {hasFoil
+				class="group relative flex min-h-24 flex-col justify-end overflow-hidden rounded-xl border p-2.5 transition-colors {entry.foil
 					? 'foil-border border-transparent'
 					: 'border-white/10 hover:border-[var(--accent)]'}"
 				style:--hero={heroColours[slug ?? ''] ?? 'var(--accent)'}
@@ -829,19 +828,12 @@
 					<img src={entry.player.image} alt="" class="h-7 w-7 rounded" />
 					<span class="truncate font-display text-sm font-bold">{entry.player.username}</span>
 				</span>
-				<!-- Foil marks sit on the exact card that is foil, as in the player's hand. -->
 				<span class="relative mt-1 flex flex-wrap items-center gap-1.5 font-display text-xs font-black text-[var(--hero)] uppercase">
 					{entry.archetype || 'The Cameo'}
-					{#if entry.mainFoil}
+					{#if entry.foil}
 						<span class="foil-chip rounded-full px-1.5 py-px text-[9px] tracking-wider text-zinc-950">Foil</span>
 					{/if}
 				</span>
-				{#each entry.sideFoils as name (name)}
-					<span class="relative mt-0.5 flex flex-wrap items-center gap-1.5 font-display text-[10px] font-bold text-zinc-300 uppercase">
-						Also {name}
-						<span class="foil-chip rounded-full px-1.5 py-px text-[9px] font-black tracking-wider text-zinc-950">Foil</span>
-					</span>
-				{/each}
 			</a>
 		{/each}
 	</div>
