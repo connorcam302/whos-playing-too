@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { Eye, Gem, Landmark, Shield, Skull, Swords } from 'lucide-svelte';
+	import Eye from 'lucide-svelte/icons/eye';
+	import Gem from 'lucide-svelte/icons/gem';
+	import Landmark from 'lucide-svelte/icons/landmark';
+	import Shield from 'lucide-svelte/icons/shield';
+	import Skull from 'lucide-svelte/icons/skull';
+	import Swords from 'lucide-svelte/icons/swords';
 	import {
 		formatMatchTime,
 		matchChartPalette,

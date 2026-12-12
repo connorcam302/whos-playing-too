@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Play } from 'lucide-svelte';
+	import Play from 'lucide-svelte/icons/play';
 
 	// A highlighted link into a full-screen story, styled like the site's cards.
 	type Props = {

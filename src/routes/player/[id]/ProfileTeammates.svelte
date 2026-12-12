@@ -19,7 +19,7 @@
 	} from '$lib/data/dotaPatchRanges';
 	import { getRoleName } from '$lib/functions';
 	import Bar from '$lib/components/stats/Bar.svelte';
-	import { ArrowUpDown } from 'lucide-svelte';
+	import ArrowUpDown from 'lucide-svelte/icons/arrow-up-down';
 	import dayjs from 'dayjs';
 
 	type SharedMatch = {

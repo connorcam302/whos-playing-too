@@ -4,14 +4,12 @@
 	import { onDestroy, untrack } from 'svelte';
 	import FilterPanel from '$lib/components/filters/FilterPanel.svelte';
 	import { Toggle } from '$lib/components/ui/toggle';
-	import {
-		ArrowUpRight,
-		ChevronRight,
-		ListFilter,
-		RotateCcw,
-		Trophy,
-		VenetianMask
-	} from 'lucide-svelte';
+	import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
+	import ChevronRight from 'lucide-svelte/icons/chevron-right';
+	import ListFilter from 'lucide-svelte/icons/list-filter';
+	import RotateCcw from 'lucide-svelte/icons/rotate-ccw';
+	import Trophy from 'lucide-svelte/icons/trophy';
+	import VenetianMask from 'lucide-svelte/icons/venetian-mask';
 	import MatchModal from '$lib/components/match/MatchModal.svelte';
 	import * as Select from '$lib/components/ui/select';
 	import { DATE_RANGE_PRESETS, DOTA_MAJOR_PATCHES } from '$lib/data/dotaPatchRanges';

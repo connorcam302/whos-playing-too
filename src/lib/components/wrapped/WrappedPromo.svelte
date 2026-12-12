@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Sparkles, X } from 'lucide-svelte';
+	import Sparkles from 'lucide-svelte/icons/sparkles';
+	import X from 'lucide-svelte/icons/x';
 	import { Button } from '$lib/components/ui/button';
 	import { currentPlayer } from '$lib/current-player';
 

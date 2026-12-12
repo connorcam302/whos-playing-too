@@ -1,15 +1,13 @@
 <script lang="ts">
 	import dayjs from 'dayjs';
-	import {
-		ArrowRight,
-		ArrowUpRight,
-		BadgeCheck,
-		Crown,
-		Flame,
-		Swords,
-		TriangleAlert,
-		Trophy
-	} from 'lucide-svelte';
+	import ArrowRight from 'lucide-svelte/icons/arrow-right';
+	import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
+	import BadgeCheck from 'lucide-svelte/icons/badge-check';
+	import Crown from 'lucide-svelte/icons/crown';
+	import Flame from 'lucide-svelte/icons/flame';
+	import Swords from 'lucide-svelte/icons/swords';
+	import TriangleAlert from 'lucide-svelte/icons/triangle-alert';
+	import Trophy from 'lucide-svelte/icons/trophy';
 	import PooIcon from '$lib/components/PooIcon.svelte';
 	import { currentPlayer } from '$lib/current-player';
 	import * as Card from '$lib/components/ui/card';

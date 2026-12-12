@@ -1,5 +1,7 @@
 <script>
-	import { ChevronDown, Check, Search } from 'lucide-svelte';
+	import ChevronDown from 'lucide-svelte/icons/chevron-down';
+	import Check from 'lucide-svelte/icons/check';
+	import Search from 'lucide-svelte/icons/search';
 	import { fly } from 'svelte/transition';
 	let { options = $bindable([]), placeholder = 'Select options...' } = $props();
 	let isOpen = $state(false);

@@ -12,15 +12,13 @@
 	import { FlexRender, createSvelteTable } from '$lib/components/ui/data-table/index.js';
 	import * as Table from '$lib/components/ui/table';
 	import { flushSync } from 'svelte';
-	import {
-		ArrowUpDown,
-		ChevronLeft,
-		ChevronRight,
-		Crown,
-		Search,
-		TrendingDown,
-		TrendingUp
-	} from 'lucide-svelte';
+	import ArrowUpDown from 'lucide-svelte/icons/arrow-up-down';
+	import ChevronLeft from 'lucide-svelte/icons/chevron-left';
+	import ChevronRight from 'lucide-svelte/icons/chevron-right';
+	import Crown from 'lucide-svelte/icons/crown';
+	import Search from 'lucide-svelte/icons/search';
+	import TrendingDown from 'lucide-svelte/icons/trending-down';
+	import TrendingUp from 'lucide-svelte/icons/trending-up';
 
 	type TopHero = {
 		id: number;

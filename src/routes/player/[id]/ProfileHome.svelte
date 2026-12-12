@@ -47,7 +47,8 @@
 	import RoleDoughnut from '$lib/components/stats/RoleDoughnut.svelte';
 	import { calcImpact, getHeroIdSting } from '$lib/functions';
 	import RoleStats from '$lib/components/stats/RoleStats.svelte';
-	import { ArrowLeft, ArrowRight } from 'lucide-svelte';
+	import ArrowLeft from 'lucide-svelte/icons/arrow-left';
+	import ArrowRight from 'lucide-svelte/icons/arrow-right';
 
 	dayjs.extend(advancedFormat);
 

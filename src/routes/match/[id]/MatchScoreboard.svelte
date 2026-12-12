@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Search, Trophy } from 'lucide-svelte';
+	import Search from 'lucide-svelte/icons/search';
+	import Trophy from 'lucide-svelte/icons/trophy';
 	import {
 		formatCompactNumber,
 		formatStratzImpact,

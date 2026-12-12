@@ -14,7 +14,10 @@
 		getHeroScoreGroupName,
 		type HeroScoreGroup
 	} from '$lib/heroScores';
-	import { ArrowLeft, ArrowRight, HelpCircle, VenetianMask } from 'lucide-svelte';
+	import ArrowLeft from 'lucide-svelte/icons/arrow-left';
+	import ArrowRight from 'lucide-svelte/icons/arrow-right';
+	import HelpCircle from 'lucide-svelte/icons/help-circle';
+	import VenetianMask from 'lucide-svelte/icons/venetian-mask';
 
 	dayjs.extend(relativeTime);
 

@@ -9,14 +9,12 @@
 	import { FlexRender, createSvelteTable } from '$lib/components/ui/data-table/index.js';
 	import * as Table from '$lib/components/ui/table';
 	import { getRoleIcon, getRoleName } from '$lib/functions';
-	import {
-		ArrowLeft,
-		ArrowUpDown,
-		ChevronDown,
-		ChevronRight,
-		FlaskConical,
-		Search
-	} from 'lucide-svelte';
+	import ArrowLeft from 'lucide-svelte/icons/arrow-left';
+	import ArrowUpDown from 'lucide-svelte/icons/arrow-up-down';
+	import ChevronDown from 'lucide-svelte/icons/chevron-down';
+	import ChevronRight from 'lucide-svelte/icons/chevron-right';
+	import FlaskConical from 'lucide-svelte/icons/flask-conical';
+	import Search from 'lucide-svelte/icons/search';
 
 	type MmrPlayer = {
 		playerId: number;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowUpRight } from 'lucide-svelte';
+	import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
 	import { getHeroIcon, getHeroSlug } from '$lib/hero-assets';
 	import type { WrappedGroupSide } from '$lib/wrapped-group-story';
 

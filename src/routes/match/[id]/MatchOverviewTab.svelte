@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ChevronDown, Swords } from 'lucide-svelte';
+	import ChevronDown from 'lucide-svelte/icons/chevron-down';
+	import Swords from 'lucide-svelte/icons/swords';
 	import {
 		formatCompactNumber,
 		matchChartPalette,

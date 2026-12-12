@@ -14,7 +14,8 @@
 		HERO_SCORE_VOLUME_WEIGHT,
 		getHeroScoreGroupName
 	} from '$lib/heroScores';
-	import { ArrowLeft, ExternalLink } from 'lucide-svelte';
+	import ArrowLeft from 'lucide-svelte/icons/arrow-left';
+	import ExternalLink from 'lucide-svelte/icons/external-link';
 
 	const getMatchRangeLabel = (label: string) => {
 		if (label === 'Stale') return 'Fewer than 10 matches';

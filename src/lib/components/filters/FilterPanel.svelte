@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { ListFilter, RotateCcw } from 'lucide-svelte';
+	import ListFilter from 'lucide-svelte/icons/list-filter';
+	import RotateCcw from 'lucide-svelte/icons/rotate-ccw';
 	let {
 		label = 'Filters',
 		active = false,

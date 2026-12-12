@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { ArrowRight, BadgeCheck, Shuffle, TrendingDown, Trophy } from 'lucide-svelte';
+	import ArrowRight from 'lucide-svelte/icons/arrow-right';
+	import BadgeCheck from 'lucide-svelte/icons/badge-check';
+	import Shuffle from 'lucide-svelte/icons/shuffle';
+	import TrendingDown from 'lucide-svelte/icons/trending-down';
+	import Trophy from 'lucide-svelte/icons/trophy';
 	import * as Card from '$lib/components/ui/card';
 
 	type Owner = {

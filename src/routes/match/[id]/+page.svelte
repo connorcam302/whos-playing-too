@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { AlertTriangle, RefreshCw } from 'lucide-svelte';
+	import AlertTriangle from 'lucide-svelte/icons/alert-triangle';
+	import RefreshCw from 'lucide-svelte/icons/refresh-cw';
 	import { page } from '$app/state';
 	import { pushState } from '$app/navigation';
 	import { tick } from 'svelte';

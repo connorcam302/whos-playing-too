@@ -5,7 +5,9 @@
 	import { DATE_RANGE_PRESETS, DOTA_MAJOR_PATCHES } from '$lib/data/dotaPatchRanges';
 	import { getRoleIcon, getRoleName, toTime } from '$lib/functions';
 	import { goto } from '$app/navigation';
-	import { Plus, VenetianMask, X } from 'lucide-svelte';
+	import Plus from 'lucide-svelte/icons/plus';
+	import VenetianMask from 'lucide-svelte/icons/venetian-mask';
+	import X from 'lucide-svelte/icons/x';
 
 	type PlayerOption = {
 		id: number;

@@ -2,7 +2,11 @@
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
-	import { Check, Download, Link, RotateCcw, Share2 } from 'lucide-svelte';
+	import Check from 'lucide-svelte/icons/check';
+	import Download from 'lucide-svelte/icons/download';
+	import Link from 'lucide-svelte/icons/link';
+	import RotateCcw from 'lucide-svelte/icons/rotate-ccw';
+	import Share2 from 'lucide-svelte/icons/share-2';
 	import { currentPlayer } from '$lib/current-player';
 	import { getRoleIcon, getRoleName } from '$lib/functions';
 	import { getHeroRender, getHeroSlug } from '$lib/hero-assets';

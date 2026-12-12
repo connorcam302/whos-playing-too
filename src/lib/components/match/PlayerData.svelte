@@ -61,7 +61,7 @@
 	import ChevronDown from 'lucide-svelte/icons/chevron-down';
 	import Facet from '../Facet.svelte';
 	import { twMerge } from 'tailwind-merge';
-	import { VenetianMask } from 'lucide-svelte';
+	import VenetianMask from 'lucide-svelte/icons/venetian-mask';
 	import HeroScoreBadge from './HeroScoreBadge.svelte';
 	interface Props {
 		match: {

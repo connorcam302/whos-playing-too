@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Settings2, UserRound } from 'lucide-svelte';
+	import Settings2 from 'lucide-svelte/icons/settings-2';
+	import UserRound from 'lucide-svelte/icons/user-round';
 	import { currentPlayer } from '$lib/current-player';
 	import { showBetaImpact } from '$lib/impact-preference';
 	import { Switch } from '$lib/components/ui/switch';

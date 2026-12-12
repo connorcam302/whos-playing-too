@@ -87,7 +87,12 @@
 	import { getRoleIcon, getRoleName, toTime } from '$lib/functions';
 	import { Toggle } from '$lib/components/ui/toggle/index.js';
 	import { DATE_RANGE_PRESETS, DOTA_MAJOR_PATCHES } from '$lib/data/dotaPatchRanges';
-	import { ArrowLeft, ArrowRight, BarChart3, Clock, Swords, VenetianMask } from 'lucide-svelte';
+	import ArrowLeft from 'lucide-svelte/icons/arrow-left';
+	import ArrowRight from 'lucide-svelte/icons/arrow-right';
+	import BarChart3 from 'lucide-svelte/icons/bar-chart-3';
+	import Clock from 'lucide-svelte/icons/clock';
+	import Swords from 'lucide-svelte/icons/swords';
+	import VenetianMask from 'lucide-svelte/icons/venetian-mask';
 
 	dayjs.extend(advancedFormat);
 

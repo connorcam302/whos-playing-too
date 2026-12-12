@@ -6,7 +6,8 @@
 	import dayjs from 'dayjs';
 	import relativeTime from 'dayjs/plugin/relativeTime';
 	import { goto } from '$app/navigation';
-	import { Settings, Trophy } from 'lucide-svelte';
+	import Settings from 'lucide-svelte/icons/settings';
+	import Trophy from 'lucide-svelte/icons/trophy';
 	import { calcImpact, getRoleIcon, getRoleName } from '$lib/functions';
 	import RatingChip from '$lib/components/RatingChip.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';

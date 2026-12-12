@@ -32,7 +32,8 @@
 		type HeroScoreBreakdown,
 		type HeroScoreGroup
 	} from '$lib/heroScores';
-	import { ArrowLeftRight, ChevronDown } from 'lucide-svelte';
+	import ArrowLeftRight from 'lucide-svelte/icons/arrow-left-right';
+	import ChevronDown from 'lucide-svelte/icons/chevron-down';
 
 	type PlayerRanking = {
 		playerId: number;

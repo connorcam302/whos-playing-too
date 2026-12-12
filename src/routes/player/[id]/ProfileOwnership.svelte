@@ -9,17 +9,15 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Progress } from '$lib/components/ui/progress';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import {
-		ArrowUpDown,
-		Clock3,
-		Gauge,
-		HelpCircle,
-		Search,
-		ShieldCheck,
-		Target,
-		TrendingDown,
-		TrendingUp
-	} from 'lucide-svelte';
+	import ArrowUpDown from 'lucide-svelte/icons/arrow-up-down';
+	import Clock3 from 'lucide-svelte/icons/clock-3';
+	import Gauge from 'lucide-svelte/icons/gauge';
+	import HelpCircle from 'lucide-svelte/icons/help-circle';
+	import Search from 'lucide-svelte/icons/search';
+	import ShieldCheck from 'lucide-svelte/icons/shield-check';
+	import Target from 'lucide-svelte/icons/target';
+	import TrendingDown from 'lucide-svelte/icons/trending-down';
+	import TrendingUp from 'lucide-svelte/icons/trending-up';
 
 	type HeroMetadata = {
 		id: number;

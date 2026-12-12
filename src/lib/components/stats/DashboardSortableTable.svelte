@@ -10,7 +10,7 @@
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { Button } from '$lib/components/ui/button';
 	import { getRoleIcon, getRoleName, toTime } from '$lib/functions';
-	import { ArrowUpDown } from 'lucide-svelte';
+	import ArrowUpDown from 'lucide-svelte/icons/arrow-up-down';
 
 	type DashboardColumn = {
 		id: string;

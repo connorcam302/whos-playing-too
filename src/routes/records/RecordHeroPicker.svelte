@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Check, ChevronsUpDown } from 'lucide-svelte';
+	import Check from 'lucide-svelte/icons/check';
+	import ChevronsUpDown from 'lucide-svelte/icons/chevrons-up-down';
 	import * as Command from '$lib/components/ui/command';
 	import * as Popover from '$lib/components/ui/popover';
 

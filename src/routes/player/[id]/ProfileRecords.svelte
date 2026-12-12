@@ -20,7 +20,7 @@
 		getDotaPatchRangeBounds
 	} from '$lib/data/dotaPatchRanges';
 	import { Toggle } from '$lib/components/ui/toggle/index.js';
-	import { ArrowUpDown } from 'lucide-svelte';
+	import ArrowUpDown from 'lucide-svelte/icons/arrow-up-down';
 	import dayjs from 'dayjs';
 
 	type PlayerRecordMatch = {

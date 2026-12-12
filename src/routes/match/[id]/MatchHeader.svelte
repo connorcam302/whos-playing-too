@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { ArrowLeft, ChevronDown, Clock3, ExternalLink, Trophy } from 'lucide-svelte';
+	import ArrowLeft from 'lucide-svelte/icons/arrow-left';
+	import ChevronDown from 'lucide-svelte/icons/chevron-down';
+	import Clock3 from 'lucide-svelte/icons/clock-3';
+	import ExternalLink from 'lucide-svelte/icons/external-link';
+	import Trophy from 'lucide-svelte/icons/trophy';
 	import { formatEnumLabel, formatMatchTime, type MatchOverview } from '$lib/match-page';
 
 	interface Props {

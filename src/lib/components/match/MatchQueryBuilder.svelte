@@ -8,7 +8,10 @@
 		type QueryJoin
 	} from '$lib/match-query';
 	import { itemMap } from '$lib/data/itemMap';
-	import { Search, Plus, X, Link } from 'lucide-svelte';
+	import Search from 'lucide-svelte/icons/search';
+	import Plus from 'lucide-svelte/icons/plus';
+	import X from 'lucide-svelte/icons/x';
+	import Link from 'lucide-svelte/icons/link';
 	let {
 		query = $bindable<MatchQuery>(emptyMatchQuery()),
 		onrun,

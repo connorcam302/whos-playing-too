@@ -6,7 +6,9 @@
 		getHeroScoreGroupName,
 		type HeroScoreGroup
 	} from '$lib/heroScores';
-	import { Shuffle, TrendingDown, Trophy } from 'lucide-svelte';
+	import Shuffle from 'lucide-svelte/icons/shuffle';
+	import TrendingDown from 'lucide-svelte/icons/trending-down';
+	import Trophy from 'lucide-svelte/icons/trophy';
 
 	type TopPlayer = {
 		playerId: number;
