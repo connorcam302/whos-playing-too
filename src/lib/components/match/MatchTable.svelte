@@ -118,6 +118,7 @@
 
 	interface Props {
 		matchDetails: {
+			storedOnly?: boolean;
 			matchData: MatchData;
 			radiantData: PlayerData[];
 			direData: PlayerData[];
@@ -201,45 +202,38 @@
 		}
 	};
 
-	let buttonState = $state('Apply');
+	let saving = $state(false);
+	let saveError = $state('');
 	let fixRoleScreenShow = $state(false);
 
+	const changedRoles = (team: RoleSlot[]) =>
+		team.flatMap((player, index) =>
+			player.user && player.role !== index + 1 ? [{ heroId: player.hero_id, role: index + 1 }] : []
+		);
+	const roleData = $derived([...changedRoles(radiantRoles), ...changedRoles(direRoles)]);
+
 	const applyRoleChange = async () => {
-		const radiantData = radiantRoles.map((player: any, index: number) => {
-			if (player?.user) {
-				return { heroId: player?.hero_id, role: index + 1 };
-			}
-		});
-		const direData = direRoles.map((player: any, index: number) => {
-			if (player?.user) {
-				return { heroId: player?.hero_id, role: index + 1 };
-			}
-		});
-
-		buttonState = '...';
-
-		const radiantResponse = await fetch(
-			`/api/matches/${matchDetails.matchData.match_id}/set-roles`,
-			{
+		if (saving || !roleData.length) return;
+		saving = true;
+		saveError = '';
+		try {
+			const response = await fetch(`/api/matches/${matchDetails.matchData.match_id}/set-roles`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					roleData: { ...radiantData },
-					sequenceNum: matchDetails.matchData.match_seq_num
-				})
+				body: JSON.stringify({ roleData })
+			});
+			if (!response.ok) {
+				saveError = response.status === 409
+					? 'These roles conflict with the saved match. Reload and try again.'
+					: 'Could not save roles. Please try again.';
+				return;
 			}
-		);
-
-		const direResponse = await fetch(`/api/matches/${matchDetails.matchData.match_id}/set-roles`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({
-				roleData: { ...direData },
-				sequenceNum: matchDetails.matchData.match_seq_num
-			})
-		});
-
-		await Promise.all([radiantResponse, direResponse]).then(() => location.reload());
+			location.reload();
+		} catch {
+			saveError = 'Could not save roles. Please try again.';
+		} finally {
+			saving = false;
+		}
 	};
 </script>
 
@@ -257,9 +251,11 @@
 				<button
 					class="rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-300"
 					onclick={() => (fixRoleScreenShow = true)}
+					hidden={!matchDetails.radiantData.some((p) => p.user) && !matchDetails.direData.some((p) => p.user)}
 					aria-label="Fix roles"
 				>
-					<Settings class="h-4 w-4" />
+					<Settings class="inline-block h-4 w-4" />
+					{#if matchDetails.storedOnly}<span class="ml-1 text-xs text-sky-400">Fix roles</span>{/if}
 				</button>
 			</div>
 
@@ -268,7 +264,7 @@
 					class="text-2xl font-semibold tabular-nums text-green-500"
 					style={matchDetails.matchData.radiant_win ? 'text-shadow: 0 0 12px rgba(34, 197, 94, 0.6), 0 0 4px rgba(34, 197, 94, 0.3)' : ''}
 				>
-					{matchDetails.matchData.radiant_score}
+					{matchDetails.matchData.radiant_score ?? '—'}
 				</div>
 				<div class="flex flex-col items-center">
 					<div class="text-xl font-semibold tabular-nums text-zinc-100">
@@ -284,7 +280,7 @@
 					class="text-2xl font-semibold tabular-nums text-red-500"
 					style={!matchDetails.matchData.radiant_win ? 'text-shadow: 0 0 12px rgba(239, 68, 68, 0.6), 0 0 4px rgba(239, 68, 68, 0.3)' : ''}
 				>
-					{matchDetails.matchData.dire_score}
+					{matchDetails.matchData.dire_score ?? '—'}
 				</div>
 			</div>
 
@@ -387,8 +383,8 @@
 									<td class="px-1.5 py-1.5 text-center">
 										<RatingChip data={{ player: { ...player, impact: player.impactScore, hero: player.hero, lastHits: player.last_hits }, matchData: matchDetails.matchData }} />
 									</td>
-									<td class="whitespace-nowrap px-1.5 py-1.5 text-center tabular-nums text-zinc-300">{player.last_hits}/{player.denies}</td>
-									<td class="px-1.5 py-1.5 text-center tabular-nums text-amber-300">{convertToKNumber(player.net_worth)}</td>
+									<td class="whitespace-nowrap px-1.5 py-1.5 text-center tabular-nums text-zinc-300">{player.last_hits}/{player.denies ?? '—'}</td>
+									<td class="px-1.5 py-1.5 text-center tabular-nums text-amber-300">{convertToKNumber(player.net_worth) ?? '—'}</td>
 									<td class="px-1.5 py-1.5 text-center tabular-nums text-zinc-300">{convertToKNumber(player.gold_per_min)}</td>
 									<td class="px-1.5 py-1.5 text-center tabular-nums text-zinc-300">{convertToKNumber(player.xp_per_min) || 'N/A'}</td>
 									<td class="px-1.5 py-1.5 text-center tabular-nums text-zinc-300">{convertToKNumber(player.hero_damage) || 'N/A'}</td>
@@ -399,9 +395,9 @@
 											{#each player.items as item}
 												<Tooltip.Root>
 													<Tooltip.Trigger>
-														<img src={item.img} class="h-6 max-w-none" alt={item.name} />
+														<img src={item?.img || '/empty-slot.webp'} class="h-6 max-w-none" alt={item?.name || 'Empty'} />
 													</Tooltip.Trigger>
-													<Tooltip.Content class="text-xs">{item.name}</Tooltip.Content>
+													<Tooltip.Content class="text-xs">{item?.name || 'Empty'}</Tooltip.Content>
 												</Tooltip.Root>
 											{/each}
 											{#if player.neutralItem}
@@ -420,8 +416,8 @@
 									</td>
 									<td class="px-1.5 py-1.5">
 										<div class="flex flex-col items-center gap-0.5">
-											<img class="h-5 w-5 object-contain" src={`/scepter_${player.aghanims_scepter}.png`} alt="Scepter" />
-											<img class="h-5 w-5 object-contain" src={`/shard_${player.aghanims_shard}.png`} alt="Shard" />
+											{#if player.aghanims_scepter != null}<img class="h-5 w-5 object-contain" src={`/scepter_${player.aghanims_scepter}.png`} alt="Scepter" />{/if}
+											{#if player.aghanims_shard != null}<img class="h-5 w-5 object-contain" src={`/shard_${player.aghanims_shard}.png`} alt="Shard" />{/if}
 										</div>
 									</td>
 								</tr>
@@ -500,8 +496,8 @@
 									<td class="px-1.5 py-1.5 text-center">
 										<RatingChip data={{ player: { ...player, impact: player.impactScore, hero: player.hero, lastHits: player.last_hits }, matchData: matchDetails.matchData }} />
 									</td>
-									<td class="whitespace-nowrap px-1.5 py-1.5 text-center tabular-nums text-zinc-300">{player.last_hits}/{player.denies}</td>
-									<td class="px-1.5 py-1.5 text-center tabular-nums text-amber-300">{convertToKNumber(player.net_worth)}</td>
+									<td class="whitespace-nowrap px-1.5 py-1.5 text-center tabular-nums text-zinc-300">{player.last_hits}/{player.denies ?? '—'}</td>
+									<td class="px-1.5 py-1.5 text-center tabular-nums text-amber-300">{convertToKNumber(player.net_worth) ?? '—'}</td>
 									<td class="px-1.5 py-1.5 text-center tabular-nums text-zinc-300">{convertToKNumber(player.gold_per_min)}</td>
 									<td class="px-1.5 py-1.5 text-center tabular-nums text-zinc-300">{convertToKNumber(player.xp_per_min) || 'N/A'}</td>
 									<td class="px-1.5 py-1.5 text-center tabular-nums text-zinc-300">{convertToKNumber(player.hero_damage) || 'N/A'}</td>
@@ -533,8 +529,8 @@
 									</td>
 									<td class="px-1.5 py-1.5">
 										<div class="flex flex-col items-center gap-0.5">
-											<img class="h-5 w-5 object-contain" src={`/scepter_${player.aghanims_scepter}.png`} alt="Scepter" />
-											<img class="h-5 w-5 object-contain" src={`/shard_${player.aghanims_shard}.png`} alt="Shard" />
+											{#if player.aghanims_scepter != null}<img class="h-5 w-5 object-contain" src={`/scepter_${player.aghanims_scepter}.png`} alt="Scepter" />{/if}
+											{#if player.aghanims_shard != null}<img class="h-5 w-5 object-contain" src={`/shard_${player.aghanims_shard}.png`} alt="Shard" />{/if}
 										</div>
 									</td>
 								</tr>
@@ -594,12 +590,12 @@
 		<Dialog.Header class="border-b border-border px-4 py-3">
 			<Dialog.Title class="text-sm font-medium text-zinc-100">Fix Roles</Dialog.Title>
 			<Dialog.Description class="text-xs text-zinc-500">
-				Select two players on the same team to swap their roles.
+				Select two positions on the same team to swap roles.
 			</Dialog.Description>
 		</Dialog.Header>
 		<div class="p-4">
 			<div class="flex gap-6">
-				{#if !radiantRoles.every((player) => player === null)}
+				{#if radiantRoles.some((player) => player.user)}
 					<div class="flex-1">
 						<div class="mb-2 text-[11px] font-medium uppercase tracking-wide text-zinc-400">Radiant</div>
 						<div class="flex flex-col gap-1.5">
@@ -609,20 +605,21 @@
 										{radiantSelected?.account_id === player?.account_id
 											? 'border-sky-500 bg-sky-500/10 text-zinc-100'
 											: 'border-zinc-800 text-zinc-100 hover:border-zinc-700 hover:bg-zinc-800/40'}"
+									disabled={saving}
 									onclick={() => radiantHandleClick(player)}
 								>
 									<img src={getRoleIcon(i + 1)} alt="pos{i + 1}" class="h-5 w-5 shrink-0" />
 									{#if player?.user}
 										<span class="truncate">{player.user.username}</span>
 									{:else}
-											<span class="text-zinc-300">Anonymous</span>
+											<span class="text-zinc-300">{matchDetails.storedOnly ? 'Untracked' : 'Anonymous'}</span>
 									{/if}
 								</button>
 							{/each}
 						</div>
 					</div>
 				{/if}
-				{#if !direRoles.every((player) => player === null)}
+				{#if direRoles.some((player) => player.user)}
 					<div class="flex-1">
 						<div class="mb-2 text-[11px] font-medium uppercase tracking-wide text-zinc-400">Dire</div>
 						<div class="flex flex-col gap-1.5">
@@ -632,13 +629,14 @@
 										{direSelected?.account_id === player?.account_id
 											? 'border-sky-500 bg-sky-500/10 text-zinc-100'
 											: 'border-zinc-800 text-zinc-100 hover:border-zinc-700 hover:bg-zinc-800/40'}"
+									disabled={saving}
 									onclick={() => direHandleClick(player)}
 								>
 									<img src={getRoleIcon(i + 1)} alt="pos{i + 1}" class="h-5 w-5 shrink-0" />
 									{#if player?.user}
 										<span class="truncate">{player.user.username}</span>
 									{:else}
-											<span class="text-zinc-300">Anonymous</span>
+											<span class="text-zinc-300">{matchDetails.storedOnly ? 'Untracked' : 'Anonymous'}</span>
 									{/if}
 								</button>
 							{/each}
@@ -646,12 +644,16 @@
 					</div>
 				{/if}
 			</div>
+			{#if saveError}
+				<p role="alert" class="mt-3 text-sm text-red-300">{saveError}</p>
+			{/if}
 			<div class="mt-4 flex justify-end">
 				<button
-					onclick={() => applyRoleChange()}
-					class="rounded-md bg-sky-500 px-4 py-1.5 text-sm font-medium text-sky-950 transition-colors hover:bg-sky-400"
+					disabled={saving || !roleData.length}
+					onclick={applyRoleChange}
+					class="rounded-md bg-sky-500 px-4 py-1.5 text-sm font-medium text-sky-950 transition-colors hover:bg-sky-400 disabled:opacity-50"
 				>
-					{buttonState}
+					{saving ? 'Saving…' : 'Apply'}
 				</button>
 			</div>
 		</div>

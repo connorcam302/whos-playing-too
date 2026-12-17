@@ -121,22 +121,31 @@
 		children
 	}: Props = $props();
 
-	const fetchMatchData = async () => {
-		let res = await fetch(`/api/matches/${matchId}`);
-		if (!res.ok) {
-			res = await fetch(`/api/matches/sequence/${sequenceNum}`);
-			if (!res.ok) {
-				const error = await res.json();
-				return { error: res.status, message: error.message };
+	let loading = $state(false);
+
+	const fetchMatchData = async (): Promise<MatchDetails> => {
+		if (!matchId && !sequenceNum) return { error: 400, message: 'Missing match identifier.' };
+		const path = matchId || `sequence/${sequenceNum}`;
+		for (const query of ['', '?stored=1']) {
+			try {
+				const response = await fetch(`/api/matches/${path}${query}`);
+				if (!response.ok) continue;
+				const details = await response.json();
+				if (details?.matchData && Array.isArray(details.radiantData) && Array.isArray(details.direData)) {
+					return details;
+				}
+			} catch {
+				// The saved scoreboard can still work if the full response fails.
 			}
 		}
-		return await res.json();
+		return { error: 503, message: 'Match details are temporarily unavailable.' };
 	};
 
 	let open = $state(false);
 
 	type MatchDetails =
 		| {
+				storedOnly?: boolean;
 				matchData: MatchData;
 				radiantData: PlayerData[];
 				direData: PlayerData[];
@@ -144,6 +153,7 @@
 				message?: undefined;
 		  }
 		| {
+				storedOnly?: undefined;
 				error: number;
 				message: string;
 				matchData?: undefined;
@@ -152,6 +162,7 @@
 		  };
 
 	let matchDetails: MatchDetails | undefined = $state();
+	const detailId = $derived(matchId || matchDetails?.matchData?.match_id);
 	let playerWeightGroups: PlayerWeightGroup[] | undefined = $state();
 	let playerWeightsLoading = $state(false);
 
@@ -175,13 +186,17 @@
 	};
 
 	const handleOpenChange = async (isOpen: boolean) => {
-		if (isOpen && !matchDetails) {
+		if (!isOpen || loading) return;
+		if (!matchDetails || matchDetails.error || matchDetails.storedOnly) {
+			loading = true;
+			matchDetails = undefined;
 			const loadedMatchDetails: MatchDetails = await fetchMatchData();
 			matchDetails = loadedMatchDetails;
+			loading = false;
 			if (loadedMatchDetails.matchData) {
 				void fetchPlayerWeights(loadedMatchDetails.matchData.match_id);
 			}
-		} else if (isOpen && matchDetails?.matchData) {
+		} else if (matchDetails.matchData) {
 			void fetchPlayerWeights(matchDetails.matchData.match_id);
 		}
 	};
@@ -216,8 +231,8 @@
 			<div class="min-w-0">
 				<Dialog.Title class="text-sm font-medium text-zinc-100">Match Details</Dialog.Title>
 				<Dialog.Description class="mt-1 text-xs text-zinc-500">
-					{#if matchId}
-						Match {matchId}
+					{#if detailId}
+						Match {detailId}
 					{:else if sequenceNum}
 						Sequence {sequenceNum}
 					{:else}
@@ -225,9 +240,9 @@
 					{/if}
 				</Dialog.Description>
 			</div>
-			{#if matchId}
+			{#if detailId}
 				<a
-					href={`/match/${matchId}`}
+					href={`/match/${detailId}`}
 					class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border border-zinc-700 px-2.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-900 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				>
 					Full match <ExternalLink class="h-3.5 w-3.5" />
@@ -236,12 +251,13 @@
 		</Dialog.Header>
 		<div class="max-h-[calc(88vh-4rem)] overflow-auto p-3">
 			{#if matchDetails}
-				{#if matchDetails.error}
-					<div class="rounded-md border border-red-900/60 bg-red-950/30 px-4 py-6 text-center">
-						<h1 class="text-lg font-semibold text-red-100">Error {matchDetails.error}</h1>
-						<p class="mt-1 text-sm text-red-200/80">{matchDetails.message}</p>
+				{#if matchDetails.error || matchDetails.storedOnly}
+					<div class="mb-3 flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm text-zinc-300" role="status">
+						{matchDetails.message ?? 'Full scoreboard unavailable. Showing saved stats for tracked players only.'}
+						<button type="button" class="shrink-0 text-sky-400 hover:underline" onclick={() => handleOpenChange(true)}>Retry</button>
 					</div>
-				{:else if matchDetails.matchData}
+				{/if}
+				{#if matchDetails.matchData}
 					<MatchTable {matchDetails} />
 					{#if playerWeightGroups && playerWeightGroups.length > 0}
 						<div class="mt-6">
