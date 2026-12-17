@@ -38,23 +38,23 @@ See the [patch reference refresh workflow](dota-patch-updates.md) for commands, 
 
 These are application endpoints, not a versioned external API. Route file names below are relative to `src/routes/api`.
 
-| Method and path                          | Purpose / caller                                         |
-| ---------------------------------------- | -------------------------------------------------------- |
-| GET `/api/matches/latest`                | Newest stored match ID; no-store homepage refresh probe  |
-| GET `/api/matches/recent`                | Recent tracked match blocks; no-store                    |
-| GET `/api/matches/all`                   | Global explorer, full filtered stats and ten-game pages  |
-| GET `/api/matches/all/profile/[id]`      | Person's filtered history and stats                      |
-| GET `/api/matches/[id]`                  | Steam modal details, inferred positions, original impact |
-| GET `/api/matches/sequence/[id]`         | Steam sequence-based match retrieval                     |
-| POST `/api/matches/[id]/set-roles`       | Persist role corrections and recomputed impact           |
-| GET `/api/matches/[id]/player-weights`   | Historical stack/player estimate context                 |
-| GET `/api/matches/[id]/stratz/[section]` | Lazy timeline/economy/combat data                        |
-| POST `/api/matches/list`                 | Resolve weekly award references for a person             |
-| GET `/api/player/[id]/overview`          | Fourteen-day overview plus latest appearance; no-store   |
-| GET `/api/player/[id]/wrapped-cards`     | Wrapped card collection, one hand per open year          |
-| GET `/api/stats/[id]`                    | Filtered comparison/profile statistics                   |
-| GET `/api/records`                       | Group record sets with normalized filters                |
-| GET `/api/item/[id]`                     | Item detail lookup                                       |
+| Method and path                          | Purpose / caller                                                                    |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| GET `/api/matches/latest`                | Newest stored match ID; no-store homepage refresh probe                             |
+| GET `/api/matches/recent`                | Recent tracked match blocks; no-store                                               |
+| GET `/api/matches/all`                   | Global explorer, full filtered stats and ten-game pages                             |
+| GET `/api/matches/all/profile/[id]`      | Person's filtered history and stats                                                 |
+| GET `/api/matches/[id]`                  | Steam or [saved match details](features/matches.md#match-modal-and-role-correction) |
+| GET `/api/matches/sequence/[id]`         | Same details by sequence number                                                     |
+| POST `/api/matches/[id]/set-roles`       | Persist role corrections and recomputed impact                                      |
+| GET `/api/matches/[id]/player-weights`   | Historical stack/player estimate context                                            |
+| GET `/api/matches/[id]/stratz/[section]` | Lazy timeline/economy/combat data                                                   |
+| POST `/api/matches/list`                 | Resolve weekly award references for a person                                        |
+| GET `/api/player/[id]/overview`          | Fourteen-day overview plus latest appearance; no-store                              |
+| GET `/api/player/[id]/wrapped-cards`     | Wrapped card collection, one hand per open year                                     |
+| GET `/api/stats/[id]`                    | Filtered comparison/profile statistics                                              |
+| GET `/api/records`                       | Group record sets with normalized filters                                           |
+| GET `/api/item/[id]`                     | Item detail lookup                                                                  |
 
 For request semantics and response shapes, start with the relevant [feature guide](README.md), then its route and caller. Not all endpoints validate JSON arrays equally; do not claim malformed filter handling is uniform.
 
@@ -68,7 +68,7 @@ For request semantics and response shapes, start with the relevant [feature guid
 | Profile panel unexpectedly empty      | Timeout/fallback path, not just underlying record count                                         |
 | Full analysis fails while modal works | STRATZ configuration/provider status versus Steam; independent pipelines                        |
 | Advanced tab is empty                 | Unprocessed/partial provider data, lazy section request and error state                         |
-| Corrected role still looks old        | Unawaited role updates, cached analysis, and which provider supplies the display                |
+| Corrected role still looks old        | Save errors, already open scoreboards, and independent STRATZ positions                         |
 | New hero/item missing                 | Static mappings versus database references and generated assets                                 |
 | Ownership differs from raw win rate   | Calibration, core/support grouping, score components and comparison window                      |
 

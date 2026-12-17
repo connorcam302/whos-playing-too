@@ -9,9 +9,9 @@
 	<Tooltip.Trigger class="h-full"
 		><img
 			class={twMerge('h-full w-auto', styles)}
-			src={item.img}
-			alt={item.name}
+			src={item?.img || '/empty-slot.webp'}
+			alt={item?.name || 'Empty'}
 		/></Tooltip.Trigger
 	>
-	<Tooltip.Content class="w-auto">{item.name}</Tooltip.Content>
+	<Tooltip.Content class="w-auto">{item?.name || 'Empty'}</Tooltip.Content>
 </Tooltip.Root>

@@ -42,7 +42,17 @@ Operators are equality/inequality, numeric comparisons and missing/present where
 
 `src/lib/components/match/MatchModal.svelte` opens contextual match detail without leaving the current list. `/api/matches/[id]` fetches Steam match details, resolves local tracked accounts and hero/items, infers positions and calculates original impact. A separate sequence endpoint supports sequence-number retrieval. This is distinct from STRATZ analysis.
 
-The role-edit action posts `{ roleData, sequenceNum }` to `/api/matches/[id]/set-roles`. Changed role entries identify hero and role. The handler reloads Steam details, falls back to sequence history and updates stored role and original impact for matching match/hero rows. It does not update the scraper's inference logic or beta calibration. Currently updates run inside async `forEach`, so the “Done” response does not guarantee all writes have completed. Document this limitation when investigating stale role-dependent displays.
+Both detail routes use `src/lib/server/match-details.ts`. The match ID route looks up the stored sequence number locally. The sequence route accepts it directly. `steam-match.ts` makes at most one Steam request per lookup, using only `GetMatchHistoryBySequenceNum` with a four-second timeout. It verifies the returned sequence and any known match ID because Steam may return the next available game. A missing or invalid sequence skips Steam entirely.
+
+The two detail routes share a process-local cache of up to 256 successful Steam responses by sequence number. Entries expire 24 hours after loading, and the oldest entry is evicted at capacity. Concurrent lookups for one sequence share a request. Each caller checks the match ID and receives a separate copy. Account and role data still come from the database on each scoreboard request. Restarting the server clears the cache.
+
+A Steam 429 pauses new requests across sequences in that process for the `Retry-After` interval, or 30 seconds if no usable interval is supplied. Cached games remain available. Uncached games use the saved view during the pause, including on manual retry. Failures and saved views never enter the Steam cache.
+
+When the sequence is missing or Steam cannot supply matching details, `stored-match.ts` returns a non-cacheable `storedOnly: true` scoreboard for tracked accounts using saved roles and impact. The notice explains why other players are missing. Team scores, denies, net worth, healing and draft data are unavailable in this view. If the full request itself fails, the modal tries the same endpoint with `?stored=1` to bypass Steam. Missing inventory assets use an empty slot. With no saved rows the endpoint returns 503. Retry or reopen the modal to reload partial results or errors. A successful full scoreboard is reused while the modal component remains mounted. See `tests/steam-match.test.ts` for provider failure cases.
+
+**Full match** opens the independent STRATZ page whenever the match ID is known, including while loading or after a failure. Sequence-only links use the ID returned by either scoreboard.
+
+**Fix roles** works on full and saved scoreboards with tracked players. Select two positions on the same team to swap them, including an untracked position. Apply sends both teams’ changed tracked players in one `{ roleData: [{ heroId, role }] }` request to `/api/matches/[id]/set-roles`. No Steam request or sequence number is needed. The handler locks the saved rows and checks positions 1–5, hero membership and unique positions per team. It recomputes original impact with `src/lib/server/match-impact.ts` using saved duration, hero, K/D/A and last hits (zero if missing). All changes commit together before the page reloads. A failure leaves the editor open for retry. Corrections do not change the scraper, beta calibration or STRATZ positions.
 
 ## Full analysis (`/match/[id]`)
 
@@ -56,4 +66,4 @@ Player-weight panels use historical stack analysis through `/api/matches/[id]/pl
 
 ## Verification when changing this feature
 
-Exercise shareable filters, page reset, rapid requests, zero matches, smurf/versus combinations, cross-player advanced groups, null stats and inventory checks. For full analysis, verify invalid IDs, unavailable/processing data, section retries and URL-selected player/tab restoration. Role edits require a configured database and external API and modify stored data; unit tests alone do not verify that flow.
+Exercise shareable filters, page reset, rapid requests, zero matches, smurf/versus combinations, cross-player advanced groups, null stats and inventory checks. For full analysis, verify invalid IDs, unavailable/processing data, section retries and URL-selected player/tab restoration. Test role edits with a disposable database and Steam disabled. Verify a swap across tracked positions, moving to an untracked position, failed saves, and rollback on invalid assignments.
